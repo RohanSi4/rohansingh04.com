@@ -56,6 +56,12 @@ export function summarizePlanDayText(value: string): string {
   const swimNegated = /\bno\s+swim(?:ming)?/i.test(supportText);
   if (swimRe.test(supportText) && !includesSkippedTask(supportText, swimRe) && !swimNegated) tasks.push("swim");
 
+  const bikeRe = /\b(?:(no|not|never|optional)\s+)?(?:trainer|indoor|bike|easy)\s+(?:ride|spin)\b/i;
+  const bike = supportText.match(bikeRe);
+  if (bike && !includesSkippedTask(supportText, bikeRe)) {
+    const qualifier = bike[1]?.toLowerCase();
+    if (!qualifier || qualifier === "optional") tasks.push(qualifier ? "optional bike ride" : "bike ride");
+  }
 
   if (!runWasSkipped) {
     const hasWalk = /\bwalk(?:ing)?\b/i.test(supportText);

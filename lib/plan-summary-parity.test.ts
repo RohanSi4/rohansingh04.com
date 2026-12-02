@@ -30,6 +30,16 @@ const CORPUS = [
   "Easy 6mi + LOWER #1 + optional walk or golf if it happens",
 ];
 
+const BIKE_CASES = [
+  ["bike ride", "bike ride"],
+  ["Trainer ride — 40 min easy Zone 2 spin", "bike ride"],
+  ["3 mile run + optional bike ride", "3 mile run + optional bike ride"],
+  ["rest + optional bike ride", "rest + optional bike ride"],
+  ["Easy 4mi in the Ride 18s", "4 mile run"],
+  ["Rest. No bike ride today.", "rest"],
+  ["Trainer ride skipped", "rest"],
+];
+
 describe("the two plan summarizers", () => {
   it("both know every task word the other does", () => {
     // Pull the pushed task literals out of the .mjs and compare vocabularies.
@@ -59,6 +69,10 @@ describe("the two plan summarizers", () => {
     const concise = new Function(src)() as (v: string) => string;
     for (const line of CORPUS) {
       expect(concise(line), `mismatch on: ${line}`).toBe(summarizePlanDayText(line));
+    }
+    for (const [line, expected] of BIKE_CASES) {
+      expect(concise(line), line).toBe(expected);
+      expect(summarizePlanDayText(line), line).toBe(expected);
     }
   });
 });

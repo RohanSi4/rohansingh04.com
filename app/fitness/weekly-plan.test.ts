@@ -54,6 +54,26 @@ describe("weekly plan rows", () => {
     ]);
   });
 
+  it("shows a planned bike ride with its recorded duration", () => {
+    const [row] = buildWeekPlanRows([{
+      date: "2026-12-09",
+      dayLabel: "Wed 12/9",
+      text: "bike ride",
+      isKeyDay: false,
+    }], [{
+      date: "2026-12-09",
+      sport: "Ride",
+      name: "Indoor Cycle",
+      movingMins: 40,
+      distanceMi: 0,
+    }], "2026-12-09");
+
+    expect(row.runTasks).toEqual([]);
+    expect(row.otherTasks).toEqual([
+      { id: "2026-12-09:other:0", text: "bike ride", actual: "40 min", trackable: true, isExtra: false },
+    ]);
+  });
+
   it("uses a HealthFit workout to fill in circuit work", () => {
     const rows = buildWeekPlanRows([{
       date: "2026-07-19",
