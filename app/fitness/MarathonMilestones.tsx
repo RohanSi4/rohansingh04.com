@@ -16,11 +16,9 @@ export function MarathonMilestones({ weeks, trainingStart }: MarathonMilestonesP
   return (
     <section className={styles.milestones} aria-labelledby="milestones-title">
       <div className={styles.milestoneIntro}>
-        <p>long run path</p>
-        <h3 id="milestones-title">Building toward 26.2.</h3>
+        <h3 id="milestones-title">Long run milestones</h3>
         <span>
           <strong>{currentLongest.toFixed(1)} miles</strong> is the longest run of this build.
-          The goal is to earn each step without rushing the next one.
         </span>
       </div>
       <ol className={styles.milestoneTrack} aria-label="Long run milestones">

@@ -90,119 +90,39 @@ export function TodayPlan({ today, health, week, plan }: TodayPlanProps) {
   const planned = planDays.find((day) => day.date === today);
   const futureDays = planDays.filter((day) => day.date > today);
   const upNext = futureDays[0];
-  const nextKeyDay = futureDays.find((day) => day.isKeyDay || /\blong run\b/i.test(day.text));
   const current = week.weekStart === mondayFor(today);
-  const weeklyGoal = plan?.weekStart === week.weekStart ? plan.prescribedMiles : null;
-  const nextWeekGoal = plan?.weekStart && plan.weekStart > today
-    ? plan.prescribedMiles
-    : null;
-  const progress = weeklyGoal != null && weeklyGoal > 0
-    ? Math.min(100, Math.round((week.runMiles / weeklyGoal) * 100))
-    : null;
+  const goal = current && plan?.weekStart === week.weekStart ? plan.prescribedMiles : null;
   const activity = summarizeDayActivities(health.recentActivities, today);
   const [row] = buildWeekPlanRows(
     [planned ?? { date: today, dayLabel: today, text: "rest", isKeyDay: false }],
-    health.recentActivities,
-    today,
-    plan?.completions ?? {},
+    health.recentActivities, today, plan?.completions ?? {},
   );
   const tasks = [...row.runTasks, ...row.otherTasks];
-  const logged = tasks.filter((task) => task.actual);
-  const remaining = tasks.filter((task) => requiredTask(task) && !task.actual);
-  const optional = tasks.filter((task) => /^optional\b/i.test(task.text) && !task.actual);
+  const logged = tasks.filter(task => task.actual);
+  const remaining = tasks.filter(task => requiredTask(task) && !task.actual);
   const display = todayPlanDisplay(planned?.text ?? null);
-  const first = logged[0];
-  let title = first?.text ?? display.title;
-  if (activity.runCount > 0) title = `${activity.runDistanceMi.toFixed(1)} miles run`;
-  else if (activity.strengthMinutes > 0 && logged.length === 1) {
-    title = `${activity.strengthMinutes} min lifting`;
-  }
-  const [next, ...later] = [...remaining, ...optional];
-  const details = first
-    ? logged.map((task) => ({ label: task.text, note: task.actual }))
-    : display.details;
+  let title = logged.length ? logged.map(task => task.text).join(" + ") : display.title;
+  if (activity.runCount && logged.length === 1) title = `${activity.runDistanceMi.toFixed(1)} miles run`;
+  else if (activity.strengthMinutes && logged.length === 1) title = `${activity.strengthMinutes} min lifting`;
+  const next = logged.length && remaining.length ? remaining.map(task => task.text).join(" + ") : upNext?.text;
+  const todayDetail = logged.length === 1 && activity.runCount
+    ? [`${activity.runMinutes} min`, logged[0].isExtra ? "Extra run" : `${logged[0].text} planned`].join(" · ")
+    : logged.length
+      ? logged.map(task => task.actual).join(" · ")
+      : display.details.map(detail => detail.label).join(" + ");
 
   return (
-    <section id="today" className={styles.todaySection} aria-labelledby="today-title">
-      <div className={styles.todayHeading}>
-        <div>
-          <p>today</p>
-          <h2 id="today-title">{formatRunDate(today, true)}</h2>
-        </div>
+    <section id="today" className={styles.todaySection} aria-label="Today and next session">
+      <div>
+        <span>Today · {formatRunDate(today)}</span>
+        <h3>{title}</h3>
+        {todayDetail && <p>{todayDetail}</p>}
+        {goal != null && <p>{week.runMiles.toFixed(1)} / {goal} mi this week</p>}
       </div>
-      <div className={styles.todayGrid}>
-        <article className={styles.todayPlanCard}>
-          <div className={styles.todayCardLabel}>
-            <span>{first ? "logged today" : "on the plan"}</span>
-            {planned?.isKeyDay ? <strong>key day</strong> : null}
-          </div>
-          <div className={styles.todayPlanBody}>
-            <h3>{title}</h3>
-            {details.length > 0 ? (
-              <ul className={styles.todayPlanDetails}>
-                {details.map((detail) => (
-                  <li key={detail.label}>
-                    <div>
-                      <span>{detail.label}</span>
-                      {detail.note ? <small>{detail.note}</small> : null}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-          <p className={styles.todayPlanDate}>
-            <a href="#plan">View the full week →</a>
-          </p>
-        </article>
-
-        <div className={styles.todaySideCards}>
-          <article className={styles.todaySmallCard}>
-            {first && next ? (
-              <>
-                <span>still on today’s plan</span>
-                <strong>{next.text}</strong>
-                {later.length > 0 ? <p>{later.map((task) => task.text).join(" + ")}</p> : null}
-              </>
-            ) : (
-              <>
-                <span>up next</span>
-                <strong>{upNext?.dayLabel ?? "No plan yet"}</strong>
-                <p>{upNext?.text}</p>
-              </>
-            )}
-          </article>
-
-          <article className={styles.todaySmallCard}>
-            <span>{current ? "running this week" : "week of " + formatRunDate(week.weekStart, true)}</span>
-            <strong>{week.runMiles.toFixed(1)} miles</strong>
-            <p>
-              {weeklyGoal != null
-                ? `${week.runDays} run days · ${weeklyGoal} miles planned`
-                : nextWeekGoal != null
-                  ? `${nextWeekGoal} miles planned next week`
-                  : `${week.runDays} run days and ${week.liftDays} lift days`}
-            </p>
-            {progress != null ? (
-              <div
-                className={styles.weekProgress}
-                role="progressbar"
-                aria-label="Weekly running mileage progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress}
-              >
-                <span style={{ width: `${progress}%` }} />
-              </div>
-            ) : null}
-          </article>
-
-          <article className={styles.todaySmallCard}>
-            <span>next key session</span>
-            <strong>{nextKeyDay?.dayLabel ?? "No date yet"}</strong>
-            <p>{nextKeyDay?.text}</p>
-          </article>
-        </div>
+      <div>
+        <span>{logged.length && remaining.length ? "Left today" : "Next up"}</span>
+        <h3>{next ?? "No session scheduled"}</h3>
+        {next && !(logged.length && remaining.length) && upNext && <p>{[formatRunDate(upNext.date), upNext.details?.[0]].filter(Boolean).join(" · ")}</p>}
       </div>
     </section>
   );

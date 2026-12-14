@@ -16,8 +16,7 @@ export function RaceResults({ races }: RaceResultsProps) {
     <section className={styles.section} aria-labelledby="races-title">
       <div className={styles.sectionHeading}>
         <div>
-          <p>race results</p>
-          <h2 id="races-title">Official chip times.</h2>
+          <h2 id="races-title">Race results</h2>
         </div>
       </div>
       <ul className={`${styles.benchmarkGrid} ${styles.raceResultGrid}`}>

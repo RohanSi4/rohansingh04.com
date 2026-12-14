@@ -4,6 +4,7 @@ import {
   isPublicLoad,
   sportMetrics,
   validCrossTraining,
+  validLoadHistory,
   validSportMetrics,
 } from "./multisport.mjs";
 import { sanitizePlanDetails } from "./plan-summary.mjs";
@@ -59,5 +60,14 @@ describe("public training data", () => {
     const archive = { ...health, lastActivity: ride, recentActivities: [ride] };
     const live = { ...health, recentActivities: [{ ...ride, ride: undefined }] };
     expect(mergeLiveHealth(archive, live).recentActivities).toEqual([ride]);
+  });
+
+  it("checks load dates, privacy and consistency with the current chart endpoint", () => {
+    const today = { date: "2026-12-13", tss: 60.4, ctl: 30.7, atl: 34.2, tsb: -0.3, scored: 1, total: 1 };
+    const summary = { date: today.date, ctl: today.ctl, atl: today.atl, tsb: today.tsb, tss7d: 265, scored: 7, total: 8 };
+    expect(validLoadHistory([today], summary)).toBe(true);
+    expect(validLoadHistory([today, today], summary)).toBe(false);
+    expect(validLoadHistory([{ ...today, hrv: 1 }], summary)).toBe(false);
+    expect(validLoadHistory([{ ...today, ctl: 42 }], summary)).toBe(false);
   });
 });

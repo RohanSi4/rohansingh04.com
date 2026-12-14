@@ -30,10 +30,9 @@ export function ExpandedWeekPlan({ rows }: { rows: WeekPlanRow[] }) {
     <details className={styles.expandedWeek} ref={detailsRef}>
       <summary className={styles.expandedWeekToggle}>
         <span>
-          <small>need the instructions?</small>
           <strong>expanded view</strong>
         </span>
-        <span className={styles.expandedWeekHint}>pace, pool sets, rides and lifts</span>
+        <span className={styles.expandedWeekHint}>Pace and session details</span>
         <span className={styles.expandedWeekChevron} aria-hidden="true">↓</span>
       </summary>
 

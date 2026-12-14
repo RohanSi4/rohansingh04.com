@@ -25,11 +25,14 @@ function monthLabel(month: string): string {
 
 function Chart({ points, sport, unit }: { points: Point[]; sport: string; unit: string }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(900);
   useEffect(() => {
     const area = scroller.current;
-    if (area) area.scrollLeft = area.scrollWidth;
-  }, [points]);
-  const width = 900;
+    if (!area) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(260, entry.contentRect.width)));
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
   const height = 250;
   const baseline = 196;
   const chartHeight = 160;
@@ -37,6 +40,7 @@ function Chart({ points, sport, unit }: { points: Point[]; sport: string; unit: 
   const right = 12;
   const plotWidth = width - left - right;
   const band = plotWidth / Math.max(points.length, 1);
+  const step = Math.max(1, Math.ceil(57 / band));
   const barWidth = Math.min(82, band * 0.58);
   const maxValue = Math.max(...points.map((point) => point.distance), 1);
   const tickSize = Math.max(1, Math.ceil(maxValue / 4));
@@ -51,7 +55,7 @@ function Chart({ points, sport, unit }: { points: Point[]; sport: string; unit: 
     .join(" ");
 
   return (
-    <div ref={scroller} className={styles.chartScroller}>
+    <div ref={scroller} className={styles.chartScroller} data-sport={sport === "ride" ? "bike" : sport}>
       <svg
         className={styles.volumeChart}
         viewBox={`0 0 ${width} ${height}`}
@@ -79,14 +83,14 @@ function Chart({ points, sport, unit }: { points: Point[]; sport: string; unit: 
               >
                 <title>{point.detail}</title>
               </rect>
-              <text
+              {(points.length - 1 - index) % step === 0 && <text
                 className={styles.weekLabel}
-                x={left + index * band + band / 2}
+                x={Math.min(width - 22, left + index * band + band / 2)}
                 y={225}
                 textAnchor="middle"
               >
                 {point.label}
-              </text>
+              </text>}
             </g>
           );
         })}
@@ -187,7 +191,7 @@ export default function TrainingHistoryChart({
           <small> {unit}</small>
         </div>
         <div className={styles.chartActions}>
-          <div className={styles.legend} aria-hidden="true">
+          <div className={styles.legend} data-sport={sport === "ride" ? "bike" : sport} aria-hidden="true">
             <span><i className={styles.barKey} />total {unit}</span>
             <span><i className={styles.lineKey} />longest {sport}</span>
           </div>

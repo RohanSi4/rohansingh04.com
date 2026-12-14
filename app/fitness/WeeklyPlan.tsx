@@ -32,14 +32,10 @@ export function WeeklyPlan({ today, plan, activities }: WeeklyPlanProps) {
 
   return (
     <section id="plan" className={styles.weekPlanSection} aria-labelledby="week-plan-title">
-      <div className={styles.todayHeading}>
-        <div>
-          <p>{plan?.weekStart && plan.weekStart > today ? "up next" : "training plan"}</p>
-          <h2 id="week-plan-title">{archived ? "Last published week." : "Weekly schedule."}</h2>
-        </div>
-        <p>Each session checks off when it syncs from HealthFit, Zwift, Garmin or Today.</p>
-      </div>
-
+      <header className={styles.panelHeader}>
+        <h2 id="week-plan-title">{archived ? "Last published plan" : "Weekly plan"}</h2>
+        {plan?.weekStart && plan.weekEnd && <span>{formatRunDate(plan.weekStart)} – {formatRunDate(plan.weekEnd)}</span>}
+      </header>
       {plan && days.length > 0 ? (
         <WeeklyPlanTable
           range={planRange(plan)}

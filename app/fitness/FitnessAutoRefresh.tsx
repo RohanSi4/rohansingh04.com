@@ -7,7 +7,12 @@ export function FitnessAutoRefresh() {
   const router = useRouter();
 
   useEffect(() => {
-    const refresh = () => router.refresh();
+    let lastRefresh = 0;
+    const refresh = () => {
+      if (document.hidden || Date.now() - lastRefresh < 3000) return;
+      lastRefresh = Date.now();
+      router.refresh();
+    };
     const interval = window.setInterval(refresh, 60_000);
     window.addEventListener("focus", refresh);
     // Returning to a backgrounded tab fires visibilitychange, not focus, and the

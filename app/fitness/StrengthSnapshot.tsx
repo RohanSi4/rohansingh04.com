@@ -23,11 +23,10 @@ export function StrengthSnapshot({ sessions, weekStart, today }: StrengthSnapsho
   const latest = sessions[0];
 
   return (
-    <section className={styles.strengthSection} aria-labelledby="strength-title">
+    <section id="strength" className={styles.strengthSection} aria-labelledby="strength-title">
       <div className={styles.sectionHeading}>
         <div>
-          <p>strength</p>
-          <h2 id="strength-title">Strength training.</h2>
+          <h2 id="strength-title">Strength training</h2>
         </div>
         <p className={styles.sectionNote}>
           I log sets in Today, an app I built for my phone. Lifts recorded only on my watch count toward weekly activity.
@@ -60,24 +59,12 @@ export function StrengthSnapshot({ sessions, weekStart, today }: StrengthSnapsho
           )}
         </article>
 
-        <div className={styles.strengthSide}>
-          <article className={styles.strengthWeekCard}>
-            <span>this week in Today</span>
-            <div><strong>{week.days}</strong><small>lift days</small></div>
-            <div><strong>{week.workingSets}</strong><small>working sets</small></div>
-            <p>{week.topMuscles.length > 0 ? week.topMuscles.join(" · ") : "No sets recorded this week."}</p>
-          </article>
-
-          <article className={styles.securityCard}>
-            <span>how it moves</span>
-            <ol aria-label="Private fitness data flow">
-              <li><b>01</b><strong>Today</strong><small>log on my phone</small></li>
-              <li><b>02</b><strong>encrypt</strong><small>AES-256-GCM</small></li>
-              <li><b>03</b><strong>coach</strong><small>combine + learn</small></li>
-              <li><b>04</b><strong>site</strong><small>share the safe bits</small></li>
-            </ol>
-          </article>
-        </div>
+        <article className={styles.strengthWeekCard}>
+          <span>this week in Today</span>
+          <div><strong>{week.days}</strong><small>lift days</small></div>
+          <div><strong>{week.workingSets}</strong><small>working sets</small></div>
+          <p>{week.topMuscles.length > 0 ? week.topMuscles.join(" · ") : "No sets recorded this week."}</p>
+        </article>
       </div>
     </section>
   );

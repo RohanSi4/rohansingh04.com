@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getRunningDashboard, sanitizeTrainingPlan } from "@/lib/running";
-import { isPublicLoad, validCrossTraining, validSportMetrics } from "@/lib/multisport.mjs";
+import { isPublicLoad, validCrossTraining, validSportMetrics, validLoadHistory } from "@/lib/multisport.mjs";
 import { setRunningDashboardKV } from "@/lib/kv-data";
 import type { RunningDashboard } from "@/lib/running";
 
@@ -35,6 +35,7 @@ function isDashboard(value: unknown): value is RunningDashboard {
     && candidate.weeks.every(validCrossTraining)
     && validCrossTraining(candidate.currentWeek)
     && (candidate.load === undefined || isPublicLoad(candidate.load))
+    && (candidate.loadHistory === undefined || validLoadHistory(candidate.loadHistory, candidate.load))
     && Array.isArray(candidate.monthlyHistory)
     && Array.isArray(candidate.yearlyHistory)
     && Array.isArray(candidate.recentRuns)

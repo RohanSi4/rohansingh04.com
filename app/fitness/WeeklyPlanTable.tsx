@@ -1,97 +1,53 @@
 import { FitnessAutoRefresh } from "./FitnessAutoRefresh";
 import { ExpandedWeekPlan } from "./ExpandedWeekPlan";
+import { activitySport, SportIcon } from "./FitnessMetric";
 import { requiredTask, type WeekPlanRow, type WeekPlanTask } from "./weekly-plan";
 import styles from "./fitness.module.css";
 
-type WeeklyPlanTableProps = {
-  range: string;
-  prescribedMiles: number | null;
-  rows: WeekPlanRow[];
-};
-
-function PlanTasks({ tasks }: { tasks: WeekPlanTask[] }) {
-  if (tasks.length === 0) return <span className={styles.weekPlanEmptyCell}>nothing planned</span>;
-
+function Workout({ task, details }: { task: WeekPlanTask; details: string[] }) {
+  const sport = activitySport(task.text);
+  const duration = sport === "bike" ? /^(?:Optional )?Ride (?:for )?([\d.]+(?: to \d+)?) minutes/i
+    : sport === "swim" ? /^Swim (?:for )?([\d.]+(?: to \d+)?) minutes/i : null;
+  const minutes = duration && details.find(line => duration.test(line))?.match(duration)?.[1];
+  const label = task.text.replace(" mile ", " mi ").replace(" body lift", " lift");
   return (
-    <ul className={styles.weekPlanTaskList}>
-      {tasks.map((task) => {
-        const synced = task.actual != null;
-        return (
-          <li
-            className={`${styles.weekPlanTask} ${synced ? styles.weekPlanTaskDone : ""} ${task.trackable ? "" : styles.weekPlanTaskNote}`}
-            key={task.id}
-          >
-            {task.trackable ? (
-              <span className={styles.weekPlanCheck} aria-hidden="true">{synced ? "✓" : ""}</span>
-            ) : null}
-            <span className={styles.weekPlanTaskCopy}>
-              <span>{task.text}</span>
-              {task.actual ? (
-                <small>{task.actual}</small>
-              ) : null}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <li data-sport={sport} className={styles.workout} data-done={Boolean(task.actual)}>
+      <SportIcon sport={sport} />
+      <span>{label}{minutes && !task.isExtra && !task.actual ? ` · ${minutes} min` : null}
+        {task.actual && <small>{task.actual}</small>}
+      </span>
+      {task.actual && <span aria-label="Completed">✓</span>}
+    </li>
   );
 }
 
-export function WeeklyPlanTable({
-  range,
-  prescribedMiles,
-  rows,
-}: WeeklyPlanTableProps) {
-  const tasks = rows.flatMap((row) => [...row.runTasks, ...row.otherTasks]);
-  const plannedWorkouts = tasks.filter(requiredTask);
-  const done = plannedWorkouts.filter((task) => task.actual != null).length;
-  const percent = plannedWorkouts.length > 0
-    ? Math.round((done / plannedWorkouts.length) * 100)
-    : 0;
-
+export function WeeklyPlanTable({ range, prescribedMiles, rows }: {
+  range: string;
+  prescribedMiles: number | null;
+  rows: WeekPlanRow[];
+}) {
+  const tasks = rows.flatMap(row => [...row.runTasks, ...row.otherTasks]).filter(requiredTask);
+  const done = tasks.filter(task => task.actual).length;
   return (
     <div className={styles.weekPlanCard}>
       <FitnessAutoRefresh />
       <div className={styles.weekPlanToolbar}>
-        <div>
-          <span>running target</span>
-          <strong>{prescribedMiles != null ? `${prescribedMiles} miles planned` : "week in progress"}</strong>
-          <p>{range}</p>
-        </div>
-        <div className={styles.weekPlanProgress}>
-          <div><span>{done} of {plannedWorkouts.length} workouts logged</span><span>{percent}%</span></div>
-          <div className={styles.weekPlanProgressTrack} aria-hidden="true">
-            <span style={{ width: `${percent}%` }} />
-          </div>
-          <small>Optional sessions are extra.</small>
-        </div>
+        <span>{prescribedMiles != null ? `${prescribedMiles} mi planned` : "Week in progress"}</span>
+        <span>{done}/{tasks.length} complete</span>
       </div>
-
-      <table className={styles.weekPlanTable}>
-        <caption className="sr-only">Training plan for {range}</caption>
-        <thead>
-          <tr><th scope="col">day</th><th scope="col">run</th><th scope="col">swim, bike + strength</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              className={`${row.isToday ? styles.weekPlanRowToday : ""} ${row.isPast ? styles.weekPlanRowPast : ""}`}
-              key={row.date}
-            >
-              <th scope="row">
-                <time dateTime={row.date}>{row.dayLabel}</time>
-                {row.isToday ? <span>today</span> : row.isKeyDay ? <span>key day</span> : null}
-              </th>
-              <td data-label="run">
-                <PlanTasks tasks={row.runTasks} />
-              </td>
-              <td data-label="swim, bike + strength">
-                <PlanTasks tasks={row.otherTasks} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className={styles.schedule} aria-label={`Training plan for ${range}`}>
+        {rows.map(row => (
+          <li key={row.date} data-current={row.isToday} data-past={row.isPast}>
+            <time dateTime={row.date}>
+              {row.isToday ? "Today" : row.dayLabel.split(" ")[0]} <b>{Number(row.date.slice(-2))}</b>
+              {row.isKeyDay && <small>Key day</small>}
+            </time>
+            <ul>
+              {[...row.runTasks, ...row.otherTasks].map(task => <Workout key={task.id} task={task} details={row.details} />)}
+            </ul>
+          </li>
+        ))}
+      </ul>
       <ExpandedWeekPlan rows={rows} />
     </div>
   );

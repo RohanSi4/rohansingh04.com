@@ -11,6 +11,16 @@ import type { HealthSummary } from "./types";
 
 export { sanitizePlanDetails };
 
+export type DailyTrainingLoad = {
+  date: string;
+  tss: number;
+  ctl: number;
+  atl: number;
+  tsb: number;
+  scored: number;
+  total: number;
+};
+
 export type RunningWeek = {
   weekStart: string;
   runMiles: number;
@@ -149,15 +159,8 @@ export type RunningDashboard = {
     peakWeekStart: string;
     totalActivities: number;
   };
-  load?: {
-    date: string;
-    tss7d: number;
-    ctl: number;
-    atl: number;
-    tsb: number;
-    scored: number;
-    total: number;
-  };
+  load?: Omit<DailyTrainingLoad, "tss"> & { tss7d: number };
+  loadHistory?: DailyTrainingLoad[];
   currentWeek: RunningWeek;
   recentFourWeekMiles: number;
   weeks: RunningWeek[];

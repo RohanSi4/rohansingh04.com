@@ -1,5 +1,6 @@
 import { formatPace, formatRunDate } from "@/lib/running";
 import type { HealthSummary } from "@/lib/types";
+import { SportIcon, activitySport } from "./FitnessMetric";
 import styles from "./fitness.module.css";
 
 type Activity = HealthSummary["recentActivities"][number];
@@ -34,12 +35,9 @@ export function RecentActivities({ activities }: { activities: Activity[] }) {
     <section id="activity" className={styles.section} aria-labelledby="activity-title">
       <div className={styles.sectionHeading}>
         <div>
-          <p>training log</p>
-          <h2 id="activity-title">Recent activities.</h2>
+          <h2 id="activity-title">Recent workouts</h2>
         </div>
-        <p className={styles.sectionNote}>
-          Swim pace excludes rests at the wall. Indoor ride distance comes from the trainer.
-        </p>
+        <p className={styles.sectionNote}>Swim pace excludes wall rests. Indoor ride distances are virtual.</p>
       </div>
       <table className={styles.runTable}>
         <caption className="sr-only">Ten most recent activities</caption>
@@ -58,11 +56,13 @@ export function RecentActivities({ activities }: { activities: Activity[] }) {
             const name = activity.ride?.indoor ? "Indoor ride" : activity.name;
             const hr = activity.averageHeartRate;
             return (
-              <tr className={styles.runRow} key={`${activity.date}-${activity.sport}-${index}`}>
+              <tr data-sport={activitySport(activity.sport)} className={styles.runRow} key={`${activity.date}-${activity.sport}-${index}`}>
                 <td className={styles.runDate}>{formatRunDate(activity.date)}</td>
                 <td className={styles.runPrimary}>
-                  <strong>{name}</strong>
-                  {stats ? <small>{stats}</small> : null}
+                  <SportIcon sport={activitySport(activity.sport)} />
+                  <div><strong>{name}</strong>
+                    {stats ? <small>{stats}</small> : null}
+                  </div>
                 </td>
                 <td>{activity.movingMins} min</td>
                 <td>{activityDistance(activity)}</td>

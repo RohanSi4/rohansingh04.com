@@ -6,7 +6,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { summarizePlanDayText, sanitizePlanDetails } from "../lib/plan-summary.mjs";
-import { crossTrainingWeek, isPublicLoad, sportMetrics } from "../lib/multisport.mjs";
+import { crossTrainingWeek, isPublicLoad, sportMetrics, validLoadHistory } from "../lib/multisport.mjs";
 
 const MILES_PER_METER = 0.000621371;
 const FEET_PER_METER = 3.28084;
@@ -59,6 +59,18 @@ async function loadTrainingLoad(today) {
   }
 }
 
+
+async function loadHistory(summary) {
+  if (!summary) return;
+  try {
+    const file = path.join(marathonRoot, "data", "training-load-history-public.json");
+    const rows = JSON.parse(await readFile(file, "utf8"));
+    if (!validLoadHistory(rows, summary)) throw new Error("Load history does not match the current summary.");
+    return rows;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
 
 function round(value, digits = 1) {
   const scale = 10 ** digits;
@@ -614,13 +626,15 @@ async function main() {
   const trainingPlan = await runningPlan();
   const benchmarks = await runningBenchmarks();
   const race = await loadRace();
+  const load = await loadTrainingLoad(today);
 
   const snapshot = {
     schemaVersion: 2,
     generatedAt: sourceGeneratedAt,
     dataThrough,
     race,
-    load: await loadTrainingLoad(today),
+    load,
+    loadHistory: await loadHistory(load),
     totals: {
       runMiles: round(allRuns.reduce((sum, run) => sum + run.distanceMi, 0), 1),
       totalRuns: allRuns.length,
