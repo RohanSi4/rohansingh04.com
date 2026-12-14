@@ -5,7 +5,8 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { MAX_PLAN_DETAILS, MAX_PLAN_DETAIL_LENGTH } from "../lib/plan-limits.mjs";
+import { summarizePlanDayText, sanitizePlanDetails } from "../lib/plan-summary.mjs";
+import { crossTrainingWeek, isPublicLoad, sportMetrics } from "../lib/multisport.mjs";
 
 const MILES_PER_METER = 0.000621371;
 const FEET_PER_METER = 3.28084;
@@ -42,7 +43,20 @@ async function loadRace() {
   if (missing.length > 0) {
     throw new Error(`Race block at ${raceFile} is missing: ${missing.join(", ")}.`);
   }
-  return race;
+  return Object.fromEntries(RACE_FIELDS.map((field) => [field, race[field]]));
+}
+
+async function loadTrainingLoad(today) {
+  const filename = path.join(marathonRoot, "data", "training-load-public.json");
+  try {
+    const load = JSON.parse(await readFile(filename, "utf8"));
+    if (load === null) return;
+    if (!isPublicLoad(load)) throw new Error("Invalid public training load.");
+    if (load.date === today) return load;
+    console.warn("Training load is out of date, omitting it from this snapshot.");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
 }
 
 
@@ -165,18 +179,19 @@ function intensity(minutes) {
 function buildHealthSummary(activities, updatedAt) {
   const normalized = activities
     .filter((activity) => activity.start_date && activity.type)
+    .sort((a, b) => b.start_date.localeCompare(a.start_date))
     .map((activity) => ({
+      ...sportMetrics(activity),
       date: publicDate(activity.start_date),
       sport: activity.type,
       name: genericActivityName(activity),
       movingMins: Math.max(0, Math.round((activity.moving_time ?? 0) / 60)),
       distanceMi: round((activity.distance ?? 0) * MILES_PER_METER, 2),
       calories: Math.max(0, Math.round(activity.calories ?? 0)),
-      averageHeartRate: activity.average_heartrate == null
+      averageHeartRate: !(activity.average_heartrate > 0)
         ? null
         : Math.round(activity.average_heartrate),
-    }))
-    .sort((a, b) => b.date.localeCompare(a.date));
+    }));
 
   const today = publicDate(new Date().toISOString());
   const byDate = new Map();
@@ -252,6 +267,7 @@ function buildHealthSummary(activities, updatedAt) {
   );
   const latest = normalized[0] ?? null;
   const todayBucket = byDate.get(today);
+  const weekStart = mondayFor(today);
 
   return {
     updatedAt,
@@ -286,7 +302,13 @@ function buildHealthSummary(activities, updatedAt) {
       activeDays: activeDates.length,
       sinceDate: activeDates[0] ?? today,
     },
-    recentActivities: normalized.slice(0, 15),
+    recentActivities: normalized.slice(0, Math.max(15,
+      normalized.filter((activity) => activity.date >= weekStart).length,
+    )).map((activity) => {
+      if (activity.sport !== "WeightTraining") return activity;
+      const { date, sport, name, movingMins } = activity;
+      return { date, sport, name, movingMins, distanceMi: 0, averageHeartRate: null };
+    }),
     heatmap,
   };
 }
@@ -340,89 +362,6 @@ function validPlan(value) {
       )));
 }
 
-function planMilesLabel(value) {
-  const miles = Number(value);
-  return Number.isFinite(miles) ? String(miles) : value;
-}
-
-function planIncludesSkippedTask(text, task) {
-  return text.split(/[.;]/).some((part) => task.test(part) && /\bskipped\b/i.test(part));
-}
-
-function concisePlanDayText(value) {
-  const text = value
-    .replace(/\*\*/g, "")
-    .replace(/[\u2013\u2014]/g, ",")
-    .replace(/\s+/g, " ")
-    .trim();
-  const supportText = text.replace(/\([^)]*\)/g, "");
-  const tasks = [];
-  const runWasSkipped = planIncludesSkippedTask(text, /\b(?:run|running)\b/i);
-  const longRun = text.match(/\b(?:LR|long run)\s*(\d+(?:\.\d+)?)\s*(?:mi|miles?)\b/i)
-    ?? text.match(/\b(\d+(?:\.\d+)?)\s*(?:mi|miles?)\b[^+.;]{0,24}\blong run\b/i);
-  const run = text.match(/\b(\d+(?:\.\d+)?)\s*(?:mi|miles?)\b/i);
-
-  if (!runWasSkipped && longRun) {
-    tasks.push(`${planMilesLabel(longRun[1])} mile long run`);
-  } else if (!runWasSkipped && run) {
-    const optional = /\boptional\b/i.test(text.slice(0, run.index ?? 0));
-    tasks.push(`${optional ? "optional " : ""}${planMilesLabel(run[1])} mile run`);
-  } else if (/\brest\b/i.test(text) || runWasSkipped) {
-    tasks.push("rest");
-  } else if (/\b(?:run|running)\b/i.test(supportText)) {
-    // Mirrors lib/plan-summary.ts: a bare "run" is a run, not the "rest" default.
-    const bareRun = supportText.match(/\b(?:run|running)\b/i);
-    const optional = /\boptional\b/i.test(supportText.slice(0, bareRun?.index ?? 0));
-    tasks.push(`${optional ? "optional " : ""}run`);
-  }
-
-  const upper = /\b(?:UPPER\s*#[12]|upper body lift)\b/i;
-  const lower = /\b(?:LOWER\s*#[12]|lower body lift)\b/i;
-  if (upper.test(supportText) && !planIncludesSkippedTask(supportText, upper)) tasks.push("upper body lift");
-  if (lower.test(supportText) && !planIncludesSkippedTask(supportText, lower)) tasks.push("lower body lift");
-  if (/\bcircuit\b/i.test(supportText) && !planIncludesSkippedTask(supportText, /\bcircuit\b/i)) tasks.push("circuit");
-  // Swimming entered the plan 2026-08-05. Both this file and
-  // scripts/sync-running-data.mjs re-derive the summary from the coach text, so a
-  // vocabulary gap HERE silently deletes a task the coach already published
-  // correctly - which is exactly what happened to the first swim day. The
-  // negation check is adjacency-based on purpose: the swim prescription itself
-  // says "no hard sets", and a clause-level test would negate every swim.
-  const swimRe = /\bswim(?:ming)?\b/i;
-  const swimNegated = /\bno\s+swim(?:ming)?/i.test(supportText);
-  if (swimRe.test(supportText) && !planIncludesSkippedTask(supportText, swimRe) && !swimNegated) tasks.push("swim");
-
-  const bikeRe = /\b(?:(no|not|never|optional)\s+)?(?:trainer|indoor|bike|easy)\s+(?:ride|spin)\b/i;
-  const bike = supportText.match(bikeRe);
-  if (bike && !planIncludesSkippedTask(supportText, bikeRe)) {
-    const qualifier = bike[1]?.toLowerCase();
-    if (!qualifier || qualifier === "optional") tasks.push(qualifier ? "optional bike ride" : "bike ride");
-  }
-
-  if (!runWasSkipped) {
-    const hasWalk = /\bwalk(?:ing)?\b/i.test(supportText);
-    const hasGolf = /\bgolf\b/i.test(supportText);
-    if (hasWalk || hasGolf) {
-      const activity = hasWalk && hasGolf ? "walk or golf" : hasWalk ? "walk" : "golf";
-      tasks.push(`${/\boptional\b/i.test(supportText) ? "optional " : ""}${activity}`);
-    }
-    if (/\b(?:basketball|hoops)\b/i.test(supportText)) tasks.push("basketball");
-    if (/\bpickleball\b/i.test(supportText)) tasks.push("pickleball");
-  }
-
-  return [...new Set(tasks)].join(" + ") || "rest";
-}
-
-function safePlanDetails(value) {
-  if (!Array.isArray(value)) return [];
-  const forbidden = /(?:whole-body soreness|athlete reports|\bACWR\b|\bHRV\b|\bRHR\b|injury notes?|right-side asymmetry)/i;
-  return value
-    .filter((detail) => typeof detail === "string")
-    .map((detail) => detail.replace(/\*\*/g, "").replace(/\s+/g, " ").trim())
-    .filter((detail) =>
-      detail.length > 0 && detail.length <= MAX_PLAN_DETAIL_LENGTH && !forbidden.test(detail))
-    .slice(0, MAX_PLAN_DETAILS);
-}
-
 // How many days before weekStart the coach may legitimately send. When next week's
 // plan is written before that week begins, the coach BRIDGES the remaining days of
 // the current week so the app still has an entry for today. A hard `date <
@@ -441,8 +380,8 @@ function conciseTrainingPlan(plan) {
     if (plan.weekEnd && day.date > plan.weekEnd) continue;
     days.set(day.date, {
       ...day,
-      text: concisePlanDayText(day.text),
-      details: safePlanDetails(day.details),
+      text: summarizePlanDayText(day.text),
+      details: sanitizePlanDetails(day.details),
     });
   }
   return {
@@ -626,10 +565,22 @@ async function main() {
   }
 
   const activityYears = new Map();
+  const trainingByWeek = new Map();
   for (const activity of activities) {
-    const year = publicDate(activity.start_date).slice(0, 4);
+    const date = publicDate(activity.start_date);
+    const year = date.slice(0, 4);
+    if (activity.type === "Ride" || activity.type === "Swim") {
+      const monday = mondayFor(date);
+      const bucket = trainingByWeek.get(monday) ?? [];
+      bucket.push(activity);
+      trainingByWeek.set(monday, bucket);
+    }
     activityYears.set(year, (activityYears.get(year) ?? 0) + 1);
   }
+  for (const week of weeks.slice(-8)) {
+    week.crossTraining = crossTrainingWeek(trainingByWeek.get(week.weekStart) ?? []);
+  }
+
   const firstRunDate = allRuns.at(-1).date;
   const dataThrough = allRuns[0].date;
   const monthlyHistory = monthRange(firstRunDate.slice(0, 7), dataThrough.slice(0, 7)).map((month) => {
@@ -669,6 +620,7 @@ async function main() {
     generatedAt: sourceGeneratedAt,
     dataThrough,
     race,
+    load: await loadTrainingLoad(today),
     totals: {
       runMiles: round(allRuns.reduce((sum, run) => sum + run.distanceMi, 0), 1),
       totalRuns: allRuns.length,
@@ -702,6 +654,10 @@ async function main() {
     "injuryNotes",
     "keyRuns",
     "description",
+    "fitSource",
+    "bodyweight",
+    "exerciseLoad",
+    "recoveryNotes",
     "latitude",
     "longitude",
   ];

@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getRunningDashboard, sanitizeTrainingPlan } from "@/lib/running";
+import { isPublicLoad, validCrossTraining, validSportMetrics } from "@/lib/multisport.mjs";
 import { setRunningDashboardKV } from "@/lib/kv-data";
 import type { RunningDashboard } from "@/lib/running";
 
@@ -31,11 +32,15 @@ function isDashboard(value: unknown): value is RunningDashboard {
     && typeof candidate.generatedAt === "string"
     && typeof candidate.dataThrough === "string"
     && Array.isArray(candidate.weeks)
+    && candidate.weeks.every(validCrossTraining)
+    && validCrossTraining(candidate.currentWeek)
+    && (candidate.load === undefined || isPublicLoad(candidate.load))
     && Array.isArray(candidate.monthlyHistory)
     && Array.isArray(candidate.yearlyHistory)
     && Array.isArray(candidate.recentRuns)
     && candidate.recentRuns.length > 0
-    && candidate.health != null;
+    && Array.isArray(candidate.health?.recentActivities)
+    && candidate.health.recentActivities.every(validSportMetrics);
 }
 
 export async function GET() {
@@ -60,11 +65,11 @@ export async function POST(req: NextRequest) {
     if (Buffer.byteLength(body, "utf8") > MAX_SNAPSHOT_BYTES) {
       return NextResponse.json({ error: "snapshot too large" }, { status: 413 });
     }
-    const forbidden = ["start_latlng", "sourceFile", "injuryNotes", "keyRuns", "latitude", "longitude"];
-    if (forbidden.some((field) => body.includes(field))) {
+    data = JSON.parse(body);
+    const forbidden = /"(?:start_latlng|sourceFile|injuryNotes|keyRuns|latitude|longitude|description|fitSource|bodyweight|exerciseLoad|reps|recoveryNotes|notes|hrv|rhr)"\s*:/i;
+    if (forbidden.test(JSON.stringify(data))) {
       return NextResponse.json({ error: "snapshot contains private fields" }, { status: 400 });
     }
-    data = JSON.parse(body);
   } catch {
     return NextResponse.json({ error: "invalid json" }, { status: 400 });
   }

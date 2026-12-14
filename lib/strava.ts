@@ -127,6 +127,9 @@ export function genericActivityName(sport: string): string {
     Yoga: "Yoga",
     Rowing: "Rowing",
     Golf: "Golf",
+    Basketball: "Basketball",
+    Tennis: "Tennis",
+    Soccer: "Soccer",
   };
   return labels[sport] ?? "Workout";
 }

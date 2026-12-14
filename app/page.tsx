@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getFeaturedProjects, getHistory, getPlaces, getSiteConfig, getStates } from "@/lib/content";
 import { formatDateRange } from "@/lib/dates";
-import { getRunningDashboard } from "@/lib/running";
+import { fitnessDate, getRunningDashboard } from "@/lib/running";
 import ProjectFeatureCard from "@/components/projects/ProjectFeatureCard";
 import FitnessPreview from "@/components/fitness/FitnessPreview";
 import { socialImage } from "@/lib/metadata";
@@ -104,7 +104,7 @@ export default async function HomePage() {
               </div>
               <div className="border-t border-border bg-bg p-4 sm:border-t-0">
                 <dt className="text-xs text-muted">training for</dt>
-                <dd className="mt-1 text-sm font-medium leading-relaxed text-fg">my first {running.race.name}</dd>
+                <dd className="mt-1 text-sm font-medium leading-relaxed text-fg">{running.race.date >= fitnessDate() ? running.race.name : "marathons and triathlons"}</dd>
               </div>
             </dl>
           </div>

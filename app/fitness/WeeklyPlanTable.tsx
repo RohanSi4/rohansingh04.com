@@ -1,6 +1,6 @@
 import { FitnessAutoRefresh } from "./FitnessAutoRefresh";
 import { ExpandedWeekPlan } from "./ExpandedWeekPlan";
-import type { WeekPlanRow, WeekPlanTask } from "./weekly-plan";
+import { requiredTask, type WeekPlanRow, type WeekPlanTask } from "./weekly-plan";
 import styles from "./fitness.module.css";
 
 type WeeklyPlanTableProps = {
@@ -27,7 +27,7 @@ function PlanTasks({ tasks }: { tasks: WeekPlanTask[] }) {
             <span className={styles.weekPlanTaskCopy}>
               <span>{task.text}</span>
               {task.actual ? (
-                <small>{task.actual} · synced automatically</small>
+                <small>{task.actual}</small>
               ) : null}
             </span>
           </li>
@@ -43,7 +43,7 @@ export function WeeklyPlanTable({
   rows,
 }: WeeklyPlanTableProps) {
   const tasks = rows.flatMap((row) => [...row.runTasks, ...row.otherTasks]);
-  const plannedWorkouts = tasks.filter((task) => task.trackable && !task.isExtra);
+  const plannedWorkouts = tasks.filter(requiredTask);
   const done = plannedWorkouts.filter((task) => task.actual != null).length;
   const percent = plannedWorkouts.length > 0
     ? Math.round((done / plannedWorkouts.length) * 100)
@@ -54,7 +54,7 @@ export function WeeklyPlanTable({
       <FitnessAutoRefresh />
       <div className={styles.weekPlanToolbar}>
         <div>
-          <span>this week&apos;s plan</span>
+          <span>running target</span>
           <strong>{prescribedMiles != null ? `${prescribedMiles} miles planned` : "week in progress"}</strong>
           <p>{range}</p>
         </div>
@@ -63,14 +63,14 @@ export function WeeklyPlanTable({
           <div className={styles.weekPlanProgressTrack} aria-hidden="true">
             <span style={{ width: `${percent}%` }} />
           </div>
-          <small>Completed workouts fill in from Today and HealthFit.</small>
+          <small>Optional sessions are extra.</small>
         </div>
       </div>
 
       <table className={styles.weekPlanTable}>
-        <caption className="sr-only">Running and strength plan for {range}</caption>
+        <caption className="sr-only">Training plan for {range}</caption>
         <thead>
-          <tr><th scope="col">day</th><th scope="col">run</th><th scope="col">lift + other</th></tr>
+          <tr><th scope="col">day</th><th scope="col">run</th><th scope="col">swim, bike + strength</th></tr>
         </thead>
         <tbody>
           {rows.map((row) => (
@@ -85,7 +85,7 @@ export function WeeklyPlanTable({
               <td data-label="run">
                 <PlanTasks tasks={row.runTasks} />
               </td>
-              <td data-label="lift + other">
+              <td data-label="swim, bike + strength">
                 <PlanTasks tasks={row.otherTasks} />
               </td>
             </tr>

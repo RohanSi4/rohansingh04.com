@@ -1,13 +1,15 @@
 import snapshot from "@/content/running-dashboard.json";
-import { MAX_PLAN_DETAILS, MAX_PLAN_DETAIL_LENGTH } from "./plan-limits.mjs";
+import { sanitizePlanDetails, summarizePlanDayText } from "./plan-summary.mjs";
 import { getHealthKV, getRunningDashboardKV } from "./kv-data";
 import {
   genericActivityName,
   getStravaActivitiesKV,
   type StravaActivity,
 } from "./strava";
+import type { crossTrainingWeek } from "./multisport.mjs";
 import type { HealthSummary } from "./types";
-import { summarizePlanDayText } from "./plan-summary";
+
+export { sanitizePlanDetails };
 
 export type RunningWeek = {
   weekStart: string;
@@ -18,6 +20,7 @@ export type RunningWeek = {
   qualityRuns: number;
   averageHeartRate: number | null;
   trainingLoad: number;
+  crossTraining?: ReturnType<typeof crossTrainingWeek>;
 };
 
 export type PublicRun = {
@@ -102,17 +105,6 @@ export function getPlanWeekDays(plan: PublicTrainingPlan): PublicPlanDay[] {
   return [...uniqueDays.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function sanitizePlanDetails(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const forbidden = /(?:whole-body soreness|athlete reports|\bACWR\b|\bHRV\b|\bRHR\b|injury notes?|right-side asymmetry)/i;
-  return value
-    .filter((detail): detail is string => typeof detail === "string")
-    .map((detail) => detail.replace(/\*\*/g, "").replace(/\s+/g, " ").trim())
-    .filter((detail) =>
-      detail.length > 0 && detail.length <= MAX_PLAN_DETAIL_LENGTH && !forbidden.test(detail))
-    .slice(0, MAX_PLAN_DETAILS);
-}
-
 export function sanitizeTrainingPlan(plan: PublicTrainingPlan | null): PublicTrainingPlan | null {
   return plan ? { ...plan, heading: "Weekly fitness plan", days: getPlanWeekDays(plan) } : null;
 }
@@ -156,6 +148,15 @@ export type RunningDashboard = {
     peakWeekMiles: number;
     peakWeekStart: string;
     totalActivities: number;
+  };
+  load?: {
+    date: string;
+    tss7d: number;
+    ctl: number;
+    atl: number;
+    tsb: number;
+    scored: number;
+    total: number;
   };
   currentWeek: RunningWeek;
   recentFourWeekMiles: number;
@@ -212,6 +213,11 @@ export function mergeLiveHealth(
 ): HealthSummary {
   const safeLive = sanitizeHealthActivityNames(live);
   const archiveCutoff = archive.lastActivity?.date ?? archive.allTime.sinceDate;
+  // A later Strava sync can contain older or less complete copies of the
+  // same rides. Keep FIT details for dates the coach has already imported.
+  const newer = safeLive.recentActivities.filter((activity) => activity.date > archiveCutoff);
+  const recentActivities = [...newer, ...archive.recentActivities]
+    .slice(0, Math.max(15, archive.recentActivities.length));
   const newActiveDates = new Set(
     safeLive.heatmap
       .filter((entry) => entry.date > archiveCutoff && entry.exerciseMinutes > 0)
@@ -220,6 +226,7 @@ export function mergeLiveHealth(
 
   return {
     ...safeLive,
+    recentActivities,
     streak: {
       currentDays: safeLive.streak.currentDays,
       bestDays: Math.max(archive.streak.bestDays, safeLive.streak.bestDays),
@@ -240,7 +247,7 @@ function dateKey(activity: StravaActivity): string {
   return `${activity.date}-${activity.distanceMi.toFixed(1)}`;
 }
 
-function mondayFor(date: string): string {
+export function mondayFor(date: string): string {
   const value = new Date(`${date}T12:00:00Z`);
   const offset = (value.getUTCDay() + 6) % 7;
   value.setUTCDate(value.getUTCDate() - offset);
@@ -404,6 +411,7 @@ export async function getRunningDashboard(): Promise<RunningDashboard> {
   };
   const health = healthResult.status === "fulfilled" ? healthResult.value : null;
   const withHealth = health && health.updatedAt > base.health.updatedAt
+    && (health.lastActivity?.date ?? "") > (base.health.lastActivity?.date ?? "")
     ? { ...base, health: mergeLiveHealth(base.health, health) }
     : base;
   return mergeLiveRuns(
@@ -426,6 +434,15 @@ export function formatRunDate(date: string, includeYear = false): string {
     ...(includeYear ? { year: "numeric" } : {}),
     timeZone: "UTC",
   }).format(new Date(`${date}T12:00:00Z`));
+}
+
+export function fitnessDate(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: fitnessTimeZone(date),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
 }
 
 export function fitnessTimeZone(date: Date = new Date()): string {

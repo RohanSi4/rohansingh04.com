@@ -22,20 +22,22 @@ function planRange(plan: PublicTrainingPlan): string {
 }
 
 export function WeeklyPlan({ today, plan, activities }: WeeklyPlanProps) {
-  const days = plan ? getPlanWeekDays(plan) : [];
+  // The phone also gets today as a bridge when next week's plan arrives early.
+  // Display that day on the Today card, outside the week's completion count.
+  const days = plan
+    ? getPlanWeekDays(plan).filter((day) => !plan.weekStart || day.date >= plan.weekStart)
+    : [];
+  const archived = plan?.weekEnd && plan.weekEnd < today;
   const rows = buildWeekPlanRows(days, activities, today, plan?.completions ?? {});
 
   return (
-    <section className={styles.weekPlanSection} aria-labelledby="week-plan-title">
+    <section id="plan" className={styles.weekPlanSection} aria-labelledby="week-plan-title">
       <div className={styles.todayHeading}>
         <div>
-          <p>02 / this week</p>
-          <h2 id="week-plan-title">The whole week, right here.</h2>
+          <p>{plan?.weekStart && plan.weekStart > today ? "up next" : "training plan"}</p>
+          <h2 id="week-plan-title">{archived ? "Last published week." : "Weekly schedule."}</h2>
         </div>
-        <p>
-          I keep forgetting the plan once I&apos;m already at the gym, so the coach
-          bot&apos;s latest week lives here too.
-        </p>
+        <p>Each session checks off when it syncs from HealthFit, Zwift, Garmin or Today.</p>
       </div>
 
       {plan && days.length > 0 ? (

@@ -16,13 +16,9 @@ export function RaceResults({ races }: RaceResultsProps) {
     <section className={styles.section} aria-labelledby="races-title">
       <div className={styles.sectionHeading}>
         <div>
-          <p>05 / races</p>
-          <h2 id="races-title">Race day, on the record.</h2>
+          <p>race results</p>
+          <h2 id="races-title">Official chip times.</h2>
         </div>
-        <p className={styles.sectionNote}>
-          Official chip times. Training is the plan, and these are what actually
-          happened when it counted.
-        </p>
       </div>
       <ul className={`${styles.benchmarkGrid} ${styles.raceResultGrid}`}>
         {races.map((race) => (

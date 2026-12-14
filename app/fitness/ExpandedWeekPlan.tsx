@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { WeekPlanRow } from "./weekly-plan";
+import { requiredTask, type WeekPlanRow } from "./weekly-plan";
 import styles from "./fitness.module.css";
 
 const STORAGE_KEY = "fitness-expanded-week-plan";
@@ -33,18 +33,17 @@ export function ExpandedWeekPlan({ rows }: { rows: WeekPlanRow[] }) {
           <small>need the instructions?</small>
           <strong>expanded view</strong>
         </span>
-        <span className={styles.expandedWeekHint}>pace, lifts, fuel, and reminders</span>
+        <span className={styles.expandedWeekHint}>pace, pool sets, rides and lifts</span>
         <span className={styles.expandedWeekChevron} aria-hidden="true">↓</span>
       </summary>
 
       <div className={styles.expandedWeekBody}>
         <div className={styles.expandedWeekIntro}>
           <span>full week</span>
-          <p>The useful details are here when I need them. The main plan stays clean.</p>
         </div>
         <ol className={styles.expandedWeekDays}>
           {rows.map((row) => {
-            const trackable = plannedTasks(row).filter((task) => task.trackable);
+            const trackable = plannedTasks(row).filter(requiredTask);
             const done = trackable.length > 0 && trackable.every((task) => task.actual != null);
             return (
               <li

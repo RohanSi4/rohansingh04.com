@@ -4,9 +4,11 @@ import {
   formatDuration,
   formatPace,
   formatRunDate,
-  fitnessTimeZone,
+  fitnessDate,
   getRunningDashboard,
+  mondayFor,
 } from "@/lib/running";
+import { RecentActivities } from "./RecentActivities";
 import { FitnessMetric } from "./FitnessMetric";
 import { MarathonMilestones } from "./MarathonMilestones";
 import { RaceResults } from "./RaceResults";
@@ -25,18 +27,18 @@ import { StrengthSnapshot } from "./StrengthSnapshot";
 export const metadata: Metadata = {
   title: "fitness",
   description:
-    "A live look at Rohan's running, lifting, and training for the 2026 Richmond Marathon.",
+    "Rohan’s marathon and triathlon training log, weekly plan and race results.",
   alternates: { canonical: "/fitness" },
   openGraph: {
     title: "fitness in progress",
-    description: "Running, lifting, and training for whatever comes next.",
+    description: "Swimming, cycling, running and strength training.",
     url: "/fitness",
     images: [socialImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "fitness in progress",
-    description: "Running, lifting, and training for whatever comes next.",
+    description: "Swimming, cycling, running and strength training.",
     images: [socialImage],
   },
 };
@@ -65,20 +67,11 @@ export default async function FitnessPage() {
   const featuredRun = data.recentRuns.find(
     (run) => run.distanceMi >= Math.max(8, data.currentWeek.longRunMiles - 0.25),
   ) ?? latestRun;
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: fitnessTimeZone(),
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-  const daysToRace = daysBetween(today, data.race.date);
-  const blockStart = data.weeks.find((week) => week.runMiles > 0)?.weekStart ?? data.dataThrough;
-  const blockLength = Math.max(1, daysBetween(blockStart, data.race.date));
-  const progress = Math.max(0, Math.min(100, Math.round(((blockLength - daysToRace) / blockLength) * 100)));
-  const circumference = 2 * Math.PI * 46;
-  const ringOffset = circumference * (1 - progress / 100);
-  const strengthWeek = strengthWeekSummary(strength, data.currentWeek.weekStart);
-  const liftDays = Math.max(data.currentWeek.liftDays, strengthWeek.days);
+  const today = fitnessDate();
+  const current = data.currentWeek.weekStart === mondayFor(today);
+  const week = data.currentWeek;
+  const cross = week.crossTraining;
+  const strengthWeek = strengthWeekSummary(strength, week.weekStart);
   const healthFitStrengthDates = new Set(
     data.health.recentActivities
       .filter((activity) => activity.sport === "WeightTraining")
@@ -99,9 +92,19 @@ export default async function FitnessPage() {
   const healthWithToday = { ...data.health, recentActivities: combinedActivities };
   const benchmarks = data.benchmarks ?? [];
   const races = getRaces();
-  const status = raceStatus(today, data.race.date, races);
-  const finished = status.phase === "finished";
+  const liftDates = new Set(combinedActivities
+    .filter((activity) => activity.sport === "WeightTraining" && mondayFor(activity.date) === week.weekStart)
+    .map((activity) => activity.date));
+  const liftDays = Math.max(liftDates.size, week.liftDays);
+  const race = data.race;
+  const status = raceStatus(today, race.date, races);
   const result = status.phase === "finished" ? status.result : null;
+  const marathon = race.distanceMi === 26.2;
+  const upcoming = status.phase === "upcoming";
+  const firstTri = marathon && upcoming && race.name === "Charlottesville Marathon";
+  const lastRace = races.find((item) => item.date < today);
+  const daysToRace = daysBetween(today, race.date);
+  const load = data.load;
 
   return (
     <div className={styles.page}>
@@ -111,119 +114,103 @@ export default async function FitnessPage() {
             <span>fitness log</span>
             <span className={styles.eyebrowRule} />
             <SyncStatus generatedAt={data.generatedAt} />
-            <span className={styles.eyebrowRule} />
-            <span>{finished ? "last race: richmond" : "current goal: richmond"}</span>
           </div>
-          <p className={styles.kicker}>running, lifting, and whatever gets me moving.</p>
           <h1>
-            {finished ? "Ran" : "Training for"}
-            <br />
-            <em>my first marathon.</em>
+            {firstTri ? <>A marathon,<br /><em>then my first tri.</em></>
+              : <>Training <em>log.</em></>}
           </h1>
-          {finished ? (
-            <p className={styles.heroIntro}>
-              Richmond is done{result ? `, ${result.chipTime} on the chip` : ""}. I still
-              want to run, lift, play pickup, and say yes when friends want to do
-              something active. This page is where I keep track of all of it.
-              {result?.noteSlug ? (
-                <>
-                  {" "}
-                  <Link href={`/notes/${result.noteSlug}`}>read the race recap →</Link>
-                </>
-              ) : null}
-            </p>
-          ) : (
-            <p className={styles.heroIntro}>
-              Right now I&apos;m training for Richmond. After that, I still want to run,
-              lift, play pickup, and say yes when friends want to do something active.
-              This page is where I keep track of all of it.
-            </p>
-          )}
-          <div className={styles.goalStrip}>
-            <div>
-              <span>{finished ? "last race" : "current goal"}</span>
-              <strong>{data.race.name}</strong>
-            </div>
-            <div>
-              <span>race day</span>
-              <strong>{formatRunDate(data.race.date, true)}</strong>
-            </div>
-            {result ? (
-              <div>
-                <span>chip time</span>
-                <strong>{result.chipTime}</strong>
-              </div>
-            ) : (
-              <div>
-                <span>time goal</span>
-                <strong>sub {data.race.goalTime.slice(0, 4)}</strong>
-              </div>
-            )}
-          </div>
+          <p className={styles.heroIntro}>
+            {lastRace ? (
+              <>
+                {lastRace.name} · {lastRace.chipTime}
+                {lastRace.noteSlug ? <> · <Link href={`/notes/${lastRace.noteSlug}`}>race recap →</Link></> : null}
+              </>
+            ) : "Swimming, cycling, running and strength training."}
+          </p>
+          <nav className={styles.goalStrip} aria-label="Training log">
+            <a href="#today">Today</a>
+            <a href="#plan">Weekly plan</a>
+            <a href="#history">History</a>
+            <a href="#activity">Activities</a>
+          </nav>
         </div>
 
-        <aside className={styles.raceCard} aria-label={finished ? "Latest race result" : "Current fitness goal"}>
+        <aside className={styles.raceCard} aria-label="Race calendar">
           <div className={styles.raceCardTop}>
-            <span>{finished ? "finished" : "current focus"}</span>
-            <span>richmond, va</span>
+            <span>{upcoming ? "next race" : "last target"}</span>
+            <time dateTime={race.date}>{formatRunDate(race.date, true)}</time>
           </div>
-          <div className={styles.raceDistance}>26.2</div>
-          <p className={styles.raceName}>{data.race.name}</p>
-          <div className={finished ? `${styles.countdown} ${styles.countdownFinished}` : styles.countdown}>
-            <svg viewBox="0 0 110 110" aria-hidden="true">
-              <circle className={styles.ringTrack} cx="55" cy="55" r="46" />
-              <circle
-                className={styles.ringProgress}
-                cx="55"
-                cy="55"
-                r="46"
-                strokeDasharray={circumference}
-                strokeDashoffset={finished ? 0 : ringOffset}
-              />
-            </svg>
-            {finished ? (
-              <div>
-                <strong>{result ? result.chipTime : "done"}</strong>
-                <span>{result ? "chip time" : "finished"}</span>
-              </div>
-            ) : (
-              <div>
+          <p className={styles.raceName}>{race.name}</p>
+          <div className={styles.countdown}>
+            {upcoming ? (
+              <>
                 <strong>{daysToRace}</strong>
-                <span>days out</span>
-              </div>
-            )}
+                <span>{daysToRace === 1 ? "day" : "days"} to go</span>
+              </>
+            ) : result ? <strong>{result.chipTime}</strong> : null}
           </div>
-          <div className={styles.raceCardBottom}>
-            <span>right now</span>
-            <strong>{finished ? "between races" : "marathon training"}</strong>
-          </div>
+          {upcoming && (
+            <div className={styles.raceCardBottom}>
+              <span>goal</span>
+              <strong>{marathon ? `sub ${race.goalTime.replace(/:00$/, "")} · ${race.goalPace}` : race.goalTime}</strong>
+            </div>
+          )}
+          {firstTri ? (
+            <div className={styles.raceCardBottom}>
+              <span>then</span>
+              <strong>Rock Hall Olympic · Jun 5, 2027</strong>
+            </div>
+          ) : null}
         </aside>
       </section>
 
-      <section className={styles.metrics} aria-label="Fitness highlights">
+      <div className={styles.weekHeading}>
+        <h2>{current ? "This week" : "Last synced week"}</h2>
+        <span>Week of {formatRunDate(week.weekStart, true)}</span>
+      </div>
+      <section className={styles.metrics} aria-label="Weekly training totals">
         <FitnessMetric
-          label="active this month"
-          value={`${data.health.thisMonth.activeDays} days`}
-          detail={`${data.health.thisMonth.distanceMi.toFixed(1)} miles moved`}
+          label="swim"
+          value={cross ? `${cross.swimYards.toLocaleString("en-US")} yd` : "—"}
+          detail={cross ? `${cross.swims} ${cross.swims === 1 ? "swim" : "swims"} · ${cross.swimMinutes} min` : "No swim summary"}
         />
         <FitnessMetric
-          label="running this week"
-          value={`${data.currentWeek.runMiles.toFixed(1)} mi`}
-          detail={`${data.currentWeek.runDays} run days`}
+          label="bike"
+          value={cross ? `${cross.rideMiles.toFixed(1)} mi` : "—"}
+          detail={cross ? `${cross.rides} ${cross.rides === 1 ? "ride" : "rides"} · ${cross.rideMinutes} min` : "No ride summary"}
         />
         <FitnessMetric
-          label="lifting this week"
-          value={`${liftDays} days`}
-          detail={strengthWeek.workingSets > 0 ? `${strengthWeek.workingSets} working sets logged` : "keeping strength in the mix"}
+          label="run"
+          value={`${week.runMiles.toFixed(1)} mi`}
+          detail={`${week.runDays} run ${week.runDays === 1 ? "day" : "days"} · ${week.longRunMiles.toFixed(1)} mi longest`}
         />
         <FitnessMetric
-          label="active this year"
-          value={`${data.health.thisYear.activeDays} days`}
-          detail={`${data.totals.totalActivities.toLocaleString()} activities tracked overall`}
+          label="strength"
+          value={`${liftDays} ${liftDays === 1 ? "day" : "days"}`}
+          detail={strengthWeek.workingSets > 0 ? `${strengthWeek.workingSets} working sets` : "No sets logged"}
         />
       </section>
+      {load && load.scored > 0 ? (
+        <section className={styles.load} aria-label="Estimated training load">
+          <div>
+            <h3>Training load</h3>
+            <p>7 days through {formatRunDate(load.date)} · {load.scored} of {load.total} recordings scored</p>
+          </div>
+          <dl>
+            <div><dt>Est. TSS</dt><dd>{Math.round(load.tss7d)}</dd></div>
+            <div><dt>CTL · 42d</dt><dd>{load.ctl.toFixed(1)}</dd></div>
+            <div><dt>ATL · 7d</dt><dd>{load.atl.toFixed(1)}</dd></div>
+            <div><dt>AM TSB</dt><dd>{load.tsb.toFixed(1)}</dd></div>
+          </dl>
+        </section>
+      ) : null}
 
-      <TodayPlan today={today} health={healthWithToday} week={{ ...data.currentWeek, liftDays }} plan={data.trainingPlan} />
+      <TodayPlan
+        today={today}
+        health={healthWithToday}
+        week={{ ...week, liftDays }}
+        plan={data.trainingPlan}
+      />
 
       <WeeklyPlan
         today={today}
@@ -233,19 +220,18 @@ export default async function FitnessPage() {
 
       <StrengthSnapshot
         sessions={strength}
-        weekStart={data.currentWeek.weekStart}
+        weekStart={mondayFor(today)}
         today={today}
       />
 
-      <section className={styles.section} aria-labelledby="progress-title">
+      <section id="history" className={styles.section} aria-labelledby="progress-title">
         <div className={styles.sectionHeading}>
           <div>
-            <p>04 / the build</p>
-            <h2 id="progress-title">Training for Richmond.</h2>
+            <p>training history</p>
+            <h2 id="progress-title">Distance over time.</h2>
           </div>
           <p className={styles.sectionNote}>
-            Running gets the most detail right now because that&apos;s what I&apos;m training
-            for. Use the tabs to look back at older miles.
+            The bars show total distance. The line tracks the longest session in each period.
           </p>
         </div>
         <div className={styles.chartCard}>
@@ -254,10 +240,11 @@ export default async function FitnessPage() {
             months={data.monthlyHistory}
             years={data.yearlyHistory}
             dataThrough={data.dataThrough}
+            weekThrough={data.health.lastActivity?.date ?? data.dataThrough}
             peakWeekMiles={data.totals.peakWeekMiles}
           />
         </div>
-        <MarathonMilestones weeks={data.weeks} trainingStart={data.race.trainingStart} />
+        {marathon && upcoming ? <MarathonMilestones weeks={data.weeks} trainingStart={race.trainingStart} /> : null}
       </section>
 
       <RaceResults races={races} />
@@ -266,12 +253,11 @@ export default async function FitnessPage() {
         <section className={styles.section} aria-labelledby="benchmarks-title">
           <div className={styles.sectionHeading}>
             <div>
-              <p>06 / benchmarks</p>
+              <p>benchmarks</p>
               <h2 id="benchmarks-title">What the clock says.</h2>
             </div>
             <p className={styles.sectionNote}>
-              Every training pace is keyed to these, not to a guess. A real timed effort
-              beats anything a model infers, so they get measured rather than estimated.
+              These timed efforts set my running paces.
             </p>
           </div>
           <ul className={styles.benchmarkGrid}>
@@ -292,7 +278,7 @@ export default async function FitnessPage() {
             <li className={`${styles.benchmarkCard} ${styles.benchmarkLongRun}`}>
               <div className={styles.benchmarkTop}>
                 <span>longest run</span>
-                <span>this build</span>
+                <span>all time</span>
               </div>
               <strong className={styles.benchmarkTime}>{data.totals.longestRunMiles.toFixed(1)} mi</strong>
               <div className={styles.benchmarkStats}>
@@ -305,43 +291,11 @@ export default async function FitnessPage() {
         </section>
       ) : null}
 
-      <section className={styles.section} aria-labelledby="activity-title">
-        <div className={styles.sectionHeading}>
-          <div>
-            <p>07 / recent activity</p>
-            <h2 id="activity-title">What I&apos;ve been doing.</h2>
-          </div>
-          <p className={styles.sectionNote}>
-            Running is the focus right now, but it&apos;s not the whole picture. Lifts,
-            walks, rides, and sports all count.
-          </p>
-        </div>
-        <table className={styles.runTable}>
-          <caption className="sr-only">Ten most recent fitness activities</caption>
-          <thead>
-          <tr className={`${styles.runRow} ${styles.runTableHead}`}>
-            <th scope="col">date</th><th scope="col">activity</th><th scope="col">duration</th><th scope="col">distance</th><th scope="col">avg heart rate</th>
-          </tr>
-          </thead>
-          <tbody>
-          {data.health.recentActivities.slice(0, 10).map((activity, index) => (
-            <tr className={styles.runRow} key={`${activity.date}-${activity.sport}-${index}`}>
-              <td className={styles.runDate}>{formatRunDate(activity.date)}</td>
-              <td className={styles.runPrimary}>
-                <strong>{activity.name.toLowerCase()}</strong>
-              </td>
-              <td>{activity.movingMins} <small>min</small></td>
-              <td>{activity.distanceMi > 0 ? activity.distanceMi.toFixed(1) : "n/a"} <small>{activity.distanceMi > 0 ? "mi" : ""}</small></td>
-              <td>{activity.averageHeartRate && activity.averageHeartRate > 0 ? Math.round(activity.averageHeartRate) : "n/a"} <small>{activity.averageHeartRate && activity.averageHeartRate > 0 ? "bpm" : ""}</small></td>
-            </tr>
-          ))}
-          </tbody>
-        </table>
-      </section>
+      <RecentActivities activities={combinedActivities} />
 
       <section className={`${styles.pipeline} ${styles.pipelineSingle}`} aria-labelledby="template-title">
         <div className={styles.pipelineIntro}>
-          <p>08 / try it yourself</p>
+          <p>try it yourself</p>
           <h2 id="template-title">Want to try the coach yourself?</h2>
           <p>
             This page runs on the same setup I use for my own training. I made a
@@ -362,6 +316,7 @@ export default async function FitnessPage() {
       <footer className={styles.dataFooter}>
         <SyncStatus generatedAt={data.generatedAt} />
         <span>last activity {data.health.lastActivity ? formatRunDate(data.health.lastActivity.date, true) : "not available"}</span>
+        {current ? <span>{data.health.thisMonth.activeDays} active days this month · {data.health.thisYear.activeDays} this year</span> : null}
         <span>{data.health.allTime.activeDays.toLocaleString()} active days tracked</span>
         <Link href="/projects/marathon-prep-bot">how this page updates →</Link>
       </footer>

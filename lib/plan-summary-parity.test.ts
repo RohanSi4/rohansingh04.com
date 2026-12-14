@@ -3,17 +3,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { summarizePlanDayText } from "./plan-summary";
 
-// ─── The two summarizers must agree ───────────────────────────────────────────
-// This vocabulary exists in THREE places: here, scripts/sync-running-data.mjs,
-// and the coach's own lib/public-plan.ts. The exporter runs last and re-derives
-// the summary from the coach's text, so a gap in either site copy silently
-// deletes a task the coach already published correctly. That is exactly what
-// happened on 2026-08-05: the coach published "4 mile run + swim" and the live
-// card read "4 mile run", because neither site copy knew the word.
-//
-// Extracting the shared implementation across a .mjs script and TypeScript is a
-// bigger change than it looks; asserting the two agree is cheap and catches the
-// drift that actually bites.
 const mjs = readFileSync(
   path.join(process.cwd(), "scripts", "sync-running-data.mjs"),
   "utf8",
@@ -32,6 +21,13 @@ const CORPUS = [
 
 const BIKE_CASES = [
   ["bike ride", "bike ride"],
+  ["Swim. No run. 30s rest between laps.", "swim"],
+  ["swim + bike ride", "swim + bike ride"],
+  ["optional swim + bike ride", "optional swim + bike ride"],
+  ["run + optional upper body lift", "run + optional upper body lift"],
+  ["7 mile long run + optional easy spin", "7 mile long run + optional bike ride"],
+  ["Swim + optional bike ride", "swim + optional bike ride"],
+  ["3mi + swim. No basketball today.", "3 mile run + swim"],
   ["Trainer ride — 40 min easy Zone 2 spin", "bike ride"],
   ["3 mile run + optional bike ride", "3 mile run + optional bike ride"],
   ["rest + optional bike ride", "rest + optional bike ride"],
@@ -40,38 +36,17 @@ const BIKE_CASES = [
   ["Trainer ride skipped", "rest"],
 ];
 
-describe("the two plan summarizers", () => {
-  it("both know every task word the other does", () => {
-    // Pull the pushed task literals out of the .mjs and compare vocabularies.
-    const words = (src: string) =>
-      new Set([...src.matchAll(/tasks\.push\(\s*[`"']([a-z ]+)[`"']/g)].map((m) => m[1]));
-    const tsSrc = readFileSync(path.join(process.cwd(), "lib", "plan-summary.ts"), "utf8");
-    const mjsWords = words(mjs);
-    const tsWords = words(tsSrc);
-    expect([...mjsWords].sort()).toEqual([...tsWords].sort());
-    expect(mjsWords.has("swim")).toBe(true);
+describe("the shared public plan summary", () => {
+  it("stays the same when the website reads a compact exported plan again", () => {
+    for (const line of CORPUS) {
+      const exported = summarizePlanDayText(line);
+      expect(summarizePlanDayText(exported), line).toBe(exported);
+    }
   });
 
-  it("agrees with the exporter on a corpus of real day lines", async () => {
-    // Import the .mjs copy by evaluating just its summarizer, so the two run
-    // side by side on identical input.
-    const start = mjs.indexOf("function concisePlanDayText");
-    expect(start).toBeGreaterThan(-1);
-    const helperStart = mjs.indexOf("function planIncludesSkippedTask");
-    const helperEnd = mjs.indexOf("\n}", helperStart) + 2;
-    const milesStart = mjs.indexOf("function planMilesLabel");
-    const milesEnd = mjs.indexOf("\n}", milesStart) + 2;
-    const end = mjs.indexOf("\n}", start) + 2;
-    const src = mjs.slice(helperStart, helperEnd)
-      + mjs.slice(milesStart, milesEnd)
-      + mjs.slice(start, end)
-      + "\nreturn concisePlanDayText;";
-    const concise = new Function(src)() as (v: string) => string;
-    for (const line of CORPUS) {
-      expect(concise(line), `mismatch on: ${line}`).toBe(summarizePlanDayText(line));
-    }
+  it("keeps the right tasks and optionality on multisport days", () => {
+    expect(mjs).toContain("summarizePlanDayText(day.text)");
     for (const [line, expected] of BIKE_CASES) {
-      expect(concise(line), line).toBe(expected);
       expect(summarizePlanDayText(line), line).toBe(expected);
     }
   });

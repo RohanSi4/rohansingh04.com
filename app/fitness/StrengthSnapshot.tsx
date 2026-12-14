@@ -26,19 +26,18 @@ export function StrengthSnapshot({ sessions, weekStart, today }: StrengthSnapsho
     <section className={styles.strengthSection} aria-labelledby="strength-title">
       <div className={styles.sectionHeading}>
         <div>
-          <p>03 / strength</p>
-          <h2 id="strength-title">The work behind the runs.</h2>
+          <p>strength</p>
+          <h2 id="strength-title">Strength training.</h2>
         </div>
         <p className={styles.sectionNote}>
-          I log the actual sets in a phone app I built. The private detail is encrypted
-          before it leaves my phone. This page only gets the parts worth sharing.
+          I log sets in Today, an app I built for my phone. Lifts recorded only on my watch count toward weekly activity.
         </p>
       </div>
 
       <div className={styles.strengthGrid}>
         <article className={styles.strengthLeadCard}>
           <div className={styles.strengthCardTop}>
-            <span>{latest ? "latest lift" : "waiting for first sync"}</span>
+            <span>{latest ? "latest lift in Today" : "waiting for first sync"}</span>
             <span>{latest ? formatRunDate(latest.date, true) : "Today app"}</span>
           </div>
           {latest ? (
@@ -63,10 +62,10 @@ export function StrengthSnapshot({ sessions, weekStart, today }: StrengthSnapsho
 
         <div className={styles.strengthSide}>
           <article className={styles.strengthWeekCard}>
-            <span>this week</span>
+            <span>this week in Today</span>
             <div><strong>{week.days}</strong><small>lift days</small></div>
             <div><strong>{week.workingSets}</strong><small>working sets</small></div>
-            <p>{week.topMuscles.length > 0 ? week.topMuscles.join(" · ") : "The week is still getting started."}</p>
+            <p>{week.topMuscles.length > 0 ? week.topMuscles.join(" · ") : "No sets recorded this week."}</p>
           </article>
 
           <article className={styles.securityCard}>

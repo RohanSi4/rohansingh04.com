@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { formatPace, formatRunDate, type RunningDashboard } from "@/lib/running";
+import { fitnessDate, formatPace, formatRunDate, mondayFor, type RunningDashboard } from "@/lib/running";
 
 export default function FitnessPreview({ data }: { data: RunningDashboard }) {
+  const today = fitnessDate();
+  const current = data.currentWeek.weekStart === mondayFor(today);
   const recentWeeks = data.weeks.slice(-8);
   const maxMiles = Math.max(...recentWeeks.map((week) => week.runMiles), 1);
   const latestRun = data.recentRuns[0];
@@ -25,11 +27,10 @@ export default function FitnessPreview({ data }: { data: RunningDashboard }) {
             fitness · what I&apos;m training for
           </p>
           <h2 className="font-serif text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-            My first marathon.
+            {data.race.date >= today ? data.race.name : "My training log."}
           </h2>
           <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-muted">
-            I&apos;m training for Richmond right now, but the bigger goal is staying fit
-            enough to run, lift, and play whatever sport comes up.
+            My weekly plan, swims, rides, runs and lifts.
           </p>
         </div>
         <span className="relative mt-1 text-sm text-muted transition-transform group-hover:translate-x-1 group-hover:text-fg">
@@ -39,15 +40,15 @@ export default function FitnessPreview({ data }: { data: RunningDashboard }) {
 
       <div className="relative mt-6 grid grid-cols-3 gap-4 border-t border-border pt-5">
         <div>
-          <p className="text-[10px] uppercase tracking-widest text-muted">active this month</p>
-          <p className="mt-1 font-mono text-xl text-fg">{data.health.thisMonth.activeDays} days</p>
+          <p className="text-[10px] uppercase tracking-widest text-muted">{current ? "active this month" : "active days tracked"}</p>
+          <p className="mt-1 font-mono text-xl text-fg">{current ? data.health.thisMonth.activeDays : data.health.allTime.activeDays} days</p>
         </div>
         <div>
           <p className="text-[10px] uppercase tracking-widest text-muted">latest long run</p>
           <p className="mt-1 font-mono text-xl text-fg">{latestLongRun.distanceMi.toFixed(1)} mi</p>
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-widest text-muted">running this week</p>
+          <p className="text-[10px] uppercase tracking-widest text-muted">{current ? "running this week" : "last synced week"}</p>
           <p className="mt-1 font-mono text-xl text-warm">{data.currentWeek.runMiles.toFixed(1)} mi</p>
         </div>
       </div>

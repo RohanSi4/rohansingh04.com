@@ -65,7 +65,14 @@ function actualText(sports: string[], activities: HealthActivity[]): string | nu
   if (matches.length === 0) return null;
   const minutes = matches.reduce((sum, activity) => sum + activity.movingMins, 0);
   const distance = matches.reduce((sum, activity) => sum + activity.distanceMi, 0);
-  if (sports.includes("Run")) return `${distance.toFixed(1)} mi · ${minutes} min`;
+  if (sports.includes("Swim") && matches.every((activity) => activity.swim)) {
+    const unit = matches[0].swim!.unit;
+    if (matches.every((activity) => activity.swim?.unit === unit)) {
+      const length = matches.reduce((total, activity) => total + activity.swim!.distance, 0);
+      return `${length.toLocaleString("en-US")} ${unit} · ${minutes} min`;
+    }
+  }
+  if (sports.includes("Run") || (sports.includes("Ride") && distance > 0)) return `${distance.toFixed(1)} mi · ${minutes} min`;
   return `${minutes} min`;
 }
 
@@ -82,6 +89,10 @@ function activityLabel(sport: string): string {
     Hike: "hike",
   };
   return labels[sport] ?? sport.toLowerCase();
+}
+
+export function requiredTask(task: WeekPlanTask): boolean {
+  return task.trackable && !task.isExtra && !/^optional\b/i.test(task.text);
 }
 
 export function buildWeekPlanRows(

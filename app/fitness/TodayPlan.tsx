@@ -1,10 +1,13 @@
 import type { HealthSummary } from "@/lib/types";
 import {
+  formatRunDate,
   getPlanWeekDays,
+  mondayFor,
   type PublicTrainingPlan,
   type RunningWeek,
 } from "@/lib/running";
 import { summarizePlanDayText } from "@/lib/plan-summary";
+import { buildWeekPlanRows, requiredTask } from "./weekly-plan";
 import styles from "./fitness.module.css";
 
 type TodayPlanProps = {
@@ -13,11 +16,6 @@ type TodayPlanProps = {
   week: RunningWeek;
   plan: PublicTrainingPlan | null;
 };
-
-function sportLabel(sport: string | null): string {
-  if (sport === "WeightTraining") return "strength training";
-  return sport?.toLowerCase() ?? "activity";
-}
 
 type PlanDetail = {
   label: string;
@@ -92,63 +90,58 @@ export function TodayPlan({ today, health, week, plan }: TodayPlanProps) {
   const planned = planDays.find((day) => day.date === today);
   const futureDays = planDays.filter((day) => day.date > today);
   const upNext = futureDays[0];
-  const nextKeyDay = futureDays.find((day) => day.isKeyDay) ?? upNext;
+  const nextKeyDay = futureDays.find((day) => day.isKeyDay || /\blong run\b/i.test(day.text));
+  const current = week.weekStart === mondayFor(today);
   const weeklyGoal = plan?.weekStart === week.weekStart ? plan.prescribedMiles : null;
-  const nextWeekGoal = plan?.weekStart && plan.weekStart > week.weekStart
+  const nextWeekGoal = plan?.weekStart && plan.weekStart > today
     ? plan.prescribedMiles
     : null;
-  const progress = weeklyGoal
+  const progress = weeklyGoal != null && weeklyGoal > 0
     ? Math.min(100, Math.round((week.runMiles / weeklyGoal) * 100))
     : null;
-  const movedToday = health.today.exerciseMinutes > 0;
   const activity = summarizeDayActivities(health.recentActivities, today);
-  const ranToday = activity.runCount > 0;
-  const liftedToday = activity.strengthMinutes > 0;
-  const completedToday = ranToday || liftedToday;
+  const [row] = buildWeekPlanRows(
+    [planned ?? { date: today, dayLabel: today, text: "rest", isKeyDay: false }],
+    health.recentActivities,
+    today,
+    plan?.completions ?? {},
+  );
+  const tasks = [...row.runTasks, ...row.otherTasks];
+  const logged = tasks.filter((task) => task.actual);
+  const remaining = tasks.filter((task) => requiredTask(task) && !task.actual);
+  const optional = tasks.filter((task) => /^optional\b/i.test(task.text) && !task.actual);
   const display = todayPlanDisplay(planned?.text ?? null);
+  const first = logged[0];
+  let title = first?.text ?? display.title;
+  if (activity.runCount > 0) title = `${activity.runDistanceMi.toFixed(1)} miles run`;
+  else if (activity.strengthMinutes > 0 && logged.length === 1) {
+    title = `${activity.strengthMinutes} min lifting`;
+  }
+  const [next, ...later] = [...remaining, ...optional];
+  const details = first
+    ? logged.map((task) => ({ label: task.text, note: task.actual }))
+    : display.details;
 
   return (
-    <section className={styles.todaySection} aria-labelledby="today-title">
+    <section id="today" className={styles.todaySection} aria-labelledby="today-title">
       <div className={styles.todayHeading}>
         <div>
-          <p>01 / today</p>
-          <h2 id="today-title">{ranToday ? "The run is in." : liftedToday ? "The lift is in." : "What today looks like."}</h2>
+          <p>today</p>
+          <h2 id="today-title">{formatRunDate(today, true)}</h2>
         </div>
-        <p>
-          {completedToday
-            ? ranToday ? "Today’s run is done, so tomorrow’s plan moves up next." : "Today’s lift is logged straight from the gym."
-            : "The quick answer for when I just need to know what I’m doing today."}
-        </p>
       </div>
-
       <div className={styles.todayGrid}>
         <article className={styles.todayPlanCard}>
           <div className={styles.todayCardLabel}>
-            <span>{completedToday ? "done today" : "on the plan"}</span>
-            {ranToday ? <strong>HealthFit</strong> : liftedToday ? <strong>Today</strong> : planned?.isKeyDay ? <strong>key day</strong> : null}
+            <span>{first ? "logged today" : "on the plan"}</span>
+            {planned?.isKeyDay ? <strong>key day</strong> : null}
           </div>
           <div className={styles.todayPlanBody}>
-            <h3>{ranToday ? `${activity.runDistanceMi.toFixed(1)} miles done.` : liftedToday ? `${activity.strengthMinutes} minutes lifting.` : display.title}</h3>
-            {completedToday ? (
+            <h3>{title}</h3>
+            {details.length > 0 ? (
               <ul className={styles.todayPlanDetails}>
-                {ranToday ? (
-                  <li>
-                    <div>
-                      <span>{activity.runMinutes} min running</span>
-                      {activity.runCount > 1 ? <small>{activity.runCount} activities combined</small> : null}
-                    </div>
-                  </li>
-                ) : null}
-                {activity.strengthMinutes > 0 ? (
-                  <li>
-                    <div><span>{activity.strengthMinutes} min strength training</span></div>
-                  </li>
-                ) : null}
-              </ul>
-            ) : display.details.length > 0 ? (
-              <ul className={styles.todayPlanDetails}>
-                {display.details.map((detail) => (
-                  <li key={`${detail.label}-${detail.note ?? ""}`}>
+                {details.map((detail) => (
+                  <li key={detail.label}>
                     <div>
                       <span>{detail.label}</span>
                       {detail.note ? <small>{detail.note}</small> : null}
@@ -159,43 +152,35 @@ export function TodayPlan({ today, health, week, plan }: TodayPlanProps) {
             ) : null}
           </div>
           <p className={styles.todayPlanDate}>
-            {completedToday
-              ? `${planned?.dayLabel ?? today} · synced from ${ranToday ? "HealthFit" : "Today"}`
-              : planned
-                ? planned.dayLabel
-                : "A free day to move however feels good."}
+            <a href="#plan">View the full week →</a>
           </p>
         </article>
 
         <div className={styles.todaySideCards}>
           <article className={styles.todaySmallCard}>
-            {completedToday ? (
+            {first && next ? (
               <>
-                <span>up next</span>
-                <strong>{upNext?.dayLabel ?? "plan coming soon"}</strong>
-                <p>{upNext?.text ?? "The next plan will show up here when it is ready."}</p>
+                <span>still on today’s plan</span>
+                <strong>{next.text}</strong>
+                {later.length > 0 ? <p>{later.map((task) => task.text).join(" + ")}</p> : null}
               </>
             ) : (
               <>
-                <span>done today</span>
-                <strong>{movedToday ? `${health.today.exerciseMinutes} min` : "nothing yet"}</strong>
-                <p>
-                  {movedToday
-                    ? `${health.today.distanceMi.toFixed(1)} miles of ${sportLabel(health.today.sport)}`
-                    : "The page will update after the next activity syncs."}
-                </p>
+                <span>up next</span>
+                <strong>{upNext?.dayLabel ?? "No plan yet"}</strong>
+                <p>{upNext?.text}</p>
               </>
             )}
           </article>
 
           <article className={styles.todaySmallCard}>
-            <span>this week</span>
+            <span>{current ? "running this week" : "week of " + formatRunDate(week.weekStart, true)}</span>
             <strong>{week.runMiles.toFixed(1)} miles</strong>
             <p>
-              {weeklyGoal
-                ? `${week.runDays} run days toward ${weeklyGoal.toFixed(1)} planned miles`
-                : nextWeekGoal
-                  ? `${week.runDays} run days. ${nextWeekGoal.toFixed(1)} miles are planned next week.`
+              {weeklyGoal != null
+                ? `${week.runDays} run days · ${weeklyGoal} miles planned`
+                : nextWeekGoal != null
+                  ? `${nextWeekGoal} miles planned next week`
                   : `${week.runDays} run days and ${week.liftDays} lift days`}
             </p>
             {progress != null ? (
@@ -213,9 +198,9 @@ export function TodayPlan({ today, health, week, plan }: TodayPlanProps) {
           </article>
 
           <article className={styles.todaySmallCard}>
-            <span>next big one</span>
-            <strong>{nextKeyDay?.dayLabel ?? "not set yet"}</strong>
-            <p>{nextKeyDay?.text ?? "The next plan will show up here when it is ready."}</p>
+            <span>next key session</span>
+            <strong>{nextKeyDay?.dayLabel ?? "No date yet"}</strong>
+            <p>{nextKeyDay?.text}</p>
           </article>
         </div>
       </div>

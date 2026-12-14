@@ -39,7 +39,7 @@ export type HealthSummary = {
     sinceDate: string;
   };
 
-  // last 15 activities, newest first
+  // Last 15 activities plus any earlier ones from the same week, newest first.
   recentActivities: Array<{
     date: string;
     sport: string;
@@ -48,6 +48,15 @@ export type HealthSummary = {
     distanceMi: number;
     calories?: number;
     averageHeartRate?: number | null;
+    paceSecondsPerMile?: number;
+    ride?: { indoor: boolean; watts?: number; normalizedWatts?: number; rpm?: number };
+    swim?: {
+      unit: "yd" | "m";
+      distance: number;
+      pacePer100Sec?: number;
+      continuous?: number;
+      swolf?: number;
+    };
   }>;
 
   // exactly 365 entries, ordered oldest to newest

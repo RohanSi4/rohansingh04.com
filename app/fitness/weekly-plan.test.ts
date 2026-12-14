@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWeekPlanRows } from "./weekly-plan";
+import { buildWeekPlanRows, requiredTask } from "./weekly-plan";
 
 describe("weekly plan rows", () => {
   it("splits the plan into run and lift columns and shows synced actuals", () => {
@@ -132,4 +132,19 @@ describe("weekly plan rows", () => {
 
     expect(rows[0].otherTasks[0].actual).toBeNull();
   });
+});
+
+it("tracks swim and ride actuals independently and keeps optional work out of the goal", () => {
+  const date = "2026-12-17";
+  const [row] = buildWeekPlanRows([{
+    date, dayLabel: "Thu 12/17", text: "swim + optional bike ride", isKeyDay: false,
+  }], [{
+    date, sport: "Swim", name: "Swim", movingMins: 74, distanceMi: 0.74,
+    swim: { distance: 1300, unit: "yd", continuous: 250 },
+  }, {
+    date, sport: "Ride", name: "Ride", movingMins: 22, distanceMi: 6.46,
+  }], date);
+  expect(row.runTasks).toEqual([]);
+  expect(row.otherTasks.map((task) => task.actual)).toEqual(["1,300 yd · 74 min", "6.5 mi · 22 min"]);
+  expect(row.otherTasks.filter(requiredTask).map((task) => task.text)).toEqual(["swim"]);
 });
