@@ -32,6 +32,8 @@ optional live integrations, but fitness publishing needs an ingest token and KV.
 |-----|-------------|
 | `HEALTH_INGEST_TOKEN` | secret bearer token. generate a random string (e.g. `openssl rand -hex 32`). hardcode the same value in the ios shortcut. |
 | `RUNNING_DASHBOARD_TOKEN` | optional separate bearer token for the running snapshot publisher. if omitted, `HEALTH_INGEST_TOKEN` is accepted. |
+| `FITNESS_SYNC_WRITE_TOKEN` | bearer token the Today iOS app uses to POST its encrypted snapshot to `/api/fitness/private-sync`. |
+| `FITNESS_SYNC_READ_TOKEN` | separate bearer token the coach bot uses to GET that snapshot back. |
 | `KV_REST_API_URL` | auto-set when you add the upstash redis integration |
 | `KV_REST_API_TOKEN` | auto-set when you add the upstash redis integration |
 
@@ -46,6 +48,13 @@ in the sibling marathon repo. it can also be pushed on demand with
 `.env.local` (and can reuse `CRON_SECRET` for server automation). strava sync
 remains available as an optional secondary source but
 is not required for dashboard freshness.
+
+`/api/running/ingest` never moves the live page backwards. A snapshot older than
+the stored one gets a 409. A snapshot carrying an older plan week, an older copy
+of the same week (by the plan's `publishedAt`), or no plan keeps the live plan and
+answers `"trainingPlan": "kept-newer"`. This matters for `pnpm publish:running`
+run on its own: without the coach it reuses the committed fallback plan, which is
+usually weeks old.
 
 ### spotify now playing
 | var | description |
