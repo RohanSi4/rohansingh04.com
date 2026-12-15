@@ -10,6 +10,7 @@ import type { crossTrainingWeek } from "./multisport.mjs";
 import type { HealthSummary } from "./types";
 
 export { sanitizePlanDetails };
+export { fitnessDate, fitnessTimeZone, formatRunDate } from "./fitness-dates.mjs";
 
 export type DailyTrainingLoad = {
   date: string;
@@ -81,6 +82,9 @@ export type PublicTrainingPlan = {
   // { "2026-07-15": ["circuit"] }). Ticks plan tasks that no recorded
   // activity can prove, such as a circuit or another unrecorded session.
   completions?: Record<string, string[]> | null;
+  // When the coach published this plan. Lets ingest refuse an older copy of the
+  // same week. Absent on plans published before Dec 2026.
+  publishedAt?: string;
 };
 
 // Days before weekStart that the coach may legitimately send. When next week's plan
@@ -430,26 +434,3 @@ export function formatPace(totalSeconds: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-export function formatRunDate(date: string, includeYear = false): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    ...(includeYear ? { year: "numeric" } : {}),
-    timeZone: "UTC",
-  }).format(new Date(`${date}T12:00:00Z`));
-}
-
-export function fitnessDate(date: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: fitnessTimeZone(date),
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
-}
-
-export function fitnessTimeZone(date: Date = new Date()): string {
-  return date < new Date("2026-08-29T19:00:00.000Z")
-    ? "America/Los_Angeles"
-    : "America/New_York";
-}

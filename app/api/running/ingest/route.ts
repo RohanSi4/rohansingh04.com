@@ -3,8 +3,9 @@ import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getRunningDashboard, sanitizeTrainingPlan } from "@/lib/running";
 import { isPublicLoad, validCrossTraining, validSportMetrics, validLoadHistory } from "@/lib/multisport.mjs";
-import { setRunningDashboardKV } from "@/lib/kv-data";
-import type { RunningDashboard } from "@/lib/running";
+import { commitRunningDashboardKV } from "@/lib/kv-data";
+import { isCalendarDay, isTimestamp } from "@/lib/fitness-dates.mjs";
+import type { PublicTrainingPlan, RunningDashboard } from "@/lib/running";
 
 const MAX_SNAPSHOT_BYTES = 1_500_000;
 
@@ -25,12 +26,30 @@ function authorized(req: NextRequest): boolean {
     .some((token) => matchesBearer(auth, token));
 }
 
+function isPlan(value: unknown): value is PublicTrainingPlan | null | undefined {
+  if (value == null) return true;
+  if (typeof value !== "object") return false;
+  const plan = value as Partial<PublicTrainingPlan>;
+  return typeof plan.heading === "string"
+    && (plan.weekStart == null || isCalendarDay(plan.weekStart))
+    && (plan.weekEnd == null || isCalendarDay(plan.weekEnd))
+    && (plan.publishedAt === undefined || isTimestamp(plan.publishedAt))
+    && Array.isArray(plan.days)
+    && plan.days.every((day) => day && typeof day === "object"
+      && isCalendarDay(day.date)
+      && typeof day.dayLabel === "string"
+      && typeof day.text === "string"
+      && typeof day.isKeyDay === "boolean"
+      && (day.details == null || (Array.isArray(day.details) && day.details.every((d) => typeof d === "string"))));
+}
+
 function isDashboard(value: unknown): value is RunningDashboard {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<RunningDashboard>;
   return candidate.schemaVersion === 2
-    && typeof candidate.generatedAt === "string"
-    && typeof candidate.dataThrough === "string"
+    && isTimestamp(candidate.generatedAt)
+    && isCalendarDay(candidate.dataThrough)
+    && isPlan(candidate.trainingPlan)
     && Array.isArray(candidate.weeks)
     && candidate.weeks.every(validCrossTraining)
     && validCrossTraining(candidate.currentWeek)
@@ -80,10 +99,28 @@ export async function POST(req: NextRequest) {
 
   const safeData = {
     ...data,
-    trainingPlan: sanitizeTrainingPlan(data.trainingPlan),
+    trainingPlan: sanitizeTrainingPlan(data.trainingPlan ?? null),
   };
-  await setRunningDashboardKV(safeData);
+  let result;
+  try {
+    result = await commitRunningDashboardKV(safeData);
+  } catch {
+    return NextResponse.json({ error: "dashboard storage unavailable; retry publish" }, { status: 503 });
+  }
+  if (result.status === "stale") {
+    // A delayed or replayed publish must not roll the live page back.
+    return NextResponse.json({
+      error: "snapshot is older than the live one",
+      liveGeneratedAt: result.storedGeneratedAt,
+    }, { status: 409 });
+  }
   revalidatePath("/");
   revalidatePath("/fitness");
-  return NextResponse.json({ ok: true, updatedAt: data.generatedAt, dataThrough: data.dataThrough });
+  return NextResponse.json({
+    ok: true,
+    updatedAt: data.generatedAt,
+    dataThrough: data.dataThrough,
+    // "kept-newer": the live plan was newer than this snapshot's, so it stayed.
+    trainingPlan: result.plan,
+  });
 }

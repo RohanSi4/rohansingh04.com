@@ -4,6 +4,9 @@ export const FITNESS_KEYS = [
   "fitness:private:latest:v1",
   "fitness:public:strength:v1",
   "fitness:public:weight:v1",
+  // When the phone's last accepted batch was created. Read by the public page so
+  // it can say how old the strength feed is without loading the encrypted batch.
+  "fitness:public:strength-synced-at:v1",
 ];
 
 // Compare the version read by the caller before committing both projections.
@@ -19,7 +22,7 @@ else
   if current.batchId ~= ARGV[2] or current.createdAt ~= ARGV[3] then return -1 end
 end
 if ARGV[4] == '1' then
-  redis.call('MSET', KEYS[1], ARGV[5], KEYS[2], ARGV[6])
+  redis.call('MSET', KEYS[1], ARGV[5], KEYS[2], ARGV[6], KEYS[4], ARGV[7])
 end
 redis.call('DEL', KEYS[3])
 return tonumber(ARGV[4])
@@ -40,7 +43,7 @@ export async function commitFitnessBatch(storage: FitnessStorage, batch: Encrypt
     const accept = shouldAcceptFitnessBatch(batch, current);
     const result = await storage.eval(COMMIT_FITNESS_BATCH, FITNESS_KEYS, [
       current ? "present" : "missing", current?.batchId ?? "", current?.createdAt ?? "",
-      accept ? "1" : "0", privateJSON, publicJSON,
+      accept ? "1" : "0", privateJSON, publicJSON, JSON.stringify(batch.createdAt),
     ]);
     if (result === 1) return true;
     if (result === 0) return false;

@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   if (!matchesBearer(req, process.env.FITNESS_SYNC_WRITE_TOKEN)) {
     return noStore({ error: "unauthorized" }, { status: 401 });
   }
-  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+  if (req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return noStore({ error: "content type must be application/json" }, { status: 415 });
   }
   const declaredSize = Number(req.headers.get("content-length") ?? 0);
@@ -78,6 +78,10 @@ export async function GET(req: NextRequest) {
     return noStore({ error: "unauthorized" }, { status: 401 });
   }
   const requested = Number(req.nextUrl.searchParams.get("limit") ?? 500);
-  const batches = await getPrivateFitnessBatches(Number.isFinite(requested) ? requested : 500);
-  return noStore({ schemaVersion: 1, batches });
+  try {
+    const batches = await getPrivateFitnessBatches(Number.isFinite(requested) ? requested : 500);
+    return noStore({ schemaVersion: 1, batches });
+  } catch {
+    return noStore({ error: "fitness sync unavailable; retry download" }, { status: 503 });
+  }
 }

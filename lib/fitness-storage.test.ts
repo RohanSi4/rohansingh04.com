@@ -59,6 +59,7 @@ describe.skipIf(!hasRedis)("fitness storage against isolated Redis", () => {
     release();
     expect(await pendingOld).toBe(false);
     expect(await storage.get(FITNESS_KEYS[0])).toEqual(newer);
+    expect(await storage.get(FITNESS_KEYS[3])).toBe(newer.createdAt);
     expect(await storage.get(FITNESS_KEYS[1])).toEqual(newer.publicStrength);
   });
 
@@ -69,6 +70,7 @@ describe.skipIf(!hasRedis)("fitness storage against isolated Redis", () => {
     expect(await storage.get(FITNESS_KEYS[0])).not.toHaveProperty("publicWeight");
     expect(await storage.get(FITNESS_KEYS[1])).toEqual(incoming.publicStrength);
     expect(await storage.get(FITNESS_KEYS[2])).toBeNull();
+    expect(await storage.get(FITNESS_KEYS[3])).toBe("2026-09-09T12:00:00Z");
     command("SET", FITNESS_KEYS[2], "{}");
     expect(await commitFitnessBatch(storage, incoming)).toBe(false);
     expect(await storage.get(FITNESS_KEYS[2])).toBeNull();

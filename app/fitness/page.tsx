@@ -21,10 +21,11 @@ import TrainingHistoryChart from "./TrainingHistoryChart";
 import { WeeklyPlan } from "./WeeklyPlan";
 import styles from "./fitness.module.css";
 import { socialImage } from "@/lib/metadata";
-import { getPublicStrengthKV } from "@/lib/kv-data";
+import { getPublicStrengthFeedKV } from "@/lib/kv-data";
 import { getRaces } from "@/lib/content";
 import { strengthWeekSummary } from "@/lib/fitness-sync";
 import { StrengthSnapshot } from "./StrengthSnapshot";
+import { FitnessAutoRefresh } from "./FitnessAutoRefresh";
 
 const display = Barlow_Condensed({ weight: "800", style: "italic", subsets: ["latin"], display: "swap" });
 
@@ -63,10 +64,13 @@ function daysBetween(start: string, end: string): number {
 }
 
 export default async function FitnessPage() {
-  const [data, strength] = await Promise.all([
+  const [data, strengthFeed] = await Promise.all([
     getRunningDashboard(),
-    getPublicStrengthKV(),
+    getPublicStrengthFeedKV(),
   ]);
+  // Null means the Today feed could not be read. Count nothing from it, and say so
+  // instead of presenting the gap as a week without lifts.
+  const strength = strengthFeed?.sessions ?? [];
   const latestRun = data.recentRuns[0];
   const featuredRun = data.recentRuns.find(
     (run) => run.distanceMi >= Math.max(8, data.currentWeek.longRunMiles - 0.25),
@@ -116,6 +120,7 @@ export default async function FitnessPage() {
 
   return (
     <div className={styles.page}>
+      <FitnessAutoRefresh />
       <section className={styles.hero} aria-label="Race calendar">
         <div className={styles.eyebrow}>
           <SyncStatus generatedAt={data.generatedAt} />
@@ -155,9 +160,11 @@ export default async function FitnessPage() {
           detail={cross ? `${cross.rides} ${cross.rides === 1 ? "ride" : "rides"} · ${cross.rideMinutes} min` : "No ride summary"} />
         <FitnessMetric sport="run" value={week.runMiles.toFixed(1)} unit="mi" history={history.map(w => w.runMiles)}
           detail={`${week.runDays} run ${week.runDays === 1 ? "day" : "days"} · ${week.longRunMiles.toFixed(1)} mi longest`} />
-        <FitnessMetric sport="strength" value={String(liftDays)} unit={liftDays === 1 ? "day" : "days"}
+        <FitnessMetric sport="strength" value={strengthFeed || liftDays > 0 ? String(liftDays) : "—"}
+          unit={liftDays === 1 ? "day" : "days"}
           history={history.map(w => w.weekStart === week.weekStart ? liftDays : Math.max(w.liftDays, strengthWeekSummary(strength, w.weekStart).days))}
-          detail={strengthWeek.workingSets > 0 ? `${strengthWeek.workingSets} working sets` : "No sets logged"} />
+          detail={!strengthFeed ? "Set counts unavailable"
+            : strengthWeek.workingSets > 0 ? `${strengthWeek.workingSets} working sets` : "No sets logged"} />
       </section>
 
       <div className={styles.overview}>
@@ -173,7 +180,7 @@ export default async function FitnessPage() {
       <RecentActivities activities={combinedActivities} />
 
       <StrengthSnapshot
-        sessions={strength}
+        feed={strengthFeed}
         weekStart={mondayFor(today)}
         today={today}
       />

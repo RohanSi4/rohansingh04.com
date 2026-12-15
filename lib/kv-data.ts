@@ -5,17 +5,17 @@ import placesJson from "../content/places.json";
 import statesJson from "../content/states.json";
 import { addSeedPhotos } from "./travel";
 import {
+  isPublicStrengthSession,
   normalizePublicStrengthSessions,
   type EncryptedFitnessBatch,
   type PublicStrengthSession,
-  type PublicWeightTrend,
 } from "./fitness-sync";
-import { commitFitnessBatch } from "./fitness-storage";
+import { commitFitnessBatch, FITNESS_KEYS } from "./fitness-storage";
+import { commitRunningDashboard, RUNNING_DASHBOARD_KEY, type DashboardCommit } from "./running-storage";
+import { isTimestamp } from "./fitness-dates.mjs";
 
 const PLACE_PHOTO_SEED_KEY = "places:photo-seed:v1";
-const PRIVATE_FITNESS_BATCH_KEY = "fitness:private:latest:v1";
-const PUBLIC_STRENGTH_KEY = "fitness:public:strength:v1";
-const PUBLIC_WEIGHT_KEY = "fitness:public:weight:v1";
+const [PRIVATE_FITNESS_BATCH_KEY, PUBLIC_STRENGTH_KEY, PUBLIC_WEIGHT_KEY, STRENGTH_SYNCED_AT_KEY] = FITNESS_KEYS;
 
 export async function getPlacesKV(): Promise<Place[]> {
   const seed = placesJson as Place[];
@@ -70,11 +70,11 @@ export async function setHealthKV(data: HealthSummary): Promise<void> {
 }
 
 export async function getRunningDashboardKV(): Promise<RunningDashboard | null> {
-  return kv.get<RunningDashboard>("running:dashboard");
+  return kv.get<RunningDashboard>(RUNNING_DASHBOARD_KEY);
 }
 
-export async function setRunningDashboardKV(data: RunningDashboard): Promise<void> {
-  await kv.set("running:dashboard", data);
+export async function commitRunningDashboardKV(data: RunningDashboard): Promise<DashboardCommit> {
+  return commitRunningDashboard(kv, data);
 }
 
 export async function getBestStreakKV(): Promise<number> {
@@ -96,27 +96,36 @@ export async function getPrivateFitnessBatches(_limit = 1): Promise<EncryptedFit
   return latest ? [latest] : [];
 }
 
-export async function getPublicStrengthKV(): Promise<PublicStrengthSession[]> {
-  try {
-    return (await kv.get<PublicStrengthSession[]>(PUBLIC_STRENGTH_KEY)) ?? [];
-  } catch {
-    return [];
-  }
-}
+export type PublicStrengthFeed = {
+  sessions: PublicStrengthSession[];
+  // When the phone's last accepted upload was created, or null before its first.
+  syncedAt: string | null;
+};
 
-export async function setPublicStrengthKV(sessions: PublicStrengthSession[]): Promise<void> {
-  await kv.set(PUBLIC_STRENGTH_KEY, normalizePublicStrengthSessions(sessions));
-}
-
-export async function getPublicWeightKV(): Promise<PublicWeightTrend | null> {
+/**
+ * The public strength projection, or null when it cannot be read. Callers must show
+ * null as "unavailable" rather than as a week with no lifts.
+ */
+export async function getPublicStrengthFeedKV(): Promise<PublicStrengthFeed | null> {
   try {
-    return await kv.get<PublicWeightTrend>(PUBLIC_WEIGHT_KEY);
+    const [rows, synced] = await kv.mget<[PublicStrengthSession[] | null, string | null]>(
+      PUBLIC_STRENGTH_KEY,
+      STRENGTH_SYNCED_AT_KEY,
+    );
+    const sessions = rows ?? [];
+    if (!Array.isArray(sessions) || !sessions.every(isPublicStrengthSession)) return null;
+    let syncedAt = isTimestamp(synced) ? synced : null;
+    if (!syncedAt && rows) {
+      // Uploads accepted before the sync-time key existed: derive it once from the
+      // stored batch. NX keeps a newer upload that commits meanwhile.
+      const latest = await kv.get<EncryptedFitnessBatch>(PRIVATE_FITNESS_BATCH_KEY);
+      if (latest && isTimestamp(latest.createdAt)) {
+        syncedAt = latest.createdAt;
+        await kv.set(STRENGTH_SYNCED_AT_KEY, syncedAt, { nx: true }).catch(() => undefined);
+      }
+    }
+    return { sessions: normalizePublicStrengthSessions(sessions), syncedAt };
   } catch {
     return null;
   }
-}
-
-export async function setPublicWeightKV(trend: PublicWeightTrend | null): Promise<void> {
-  if (trend) await kv.set(PUBLIC_WEIGHT_KEY, trend);
-  else await kv.del(PUBLIC_WEIGHT_KEY);
 }

@@ -6,6 +6,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { summarizePlanDayText, sanitizePlanDetails } from "../lib/plan-summary.mjs";
+import { fitnessDate } from "../lib/fitness-dates.mjs";
 import { crossTrainingWeek, isPublicLoad, sportMetrics, validLoadHistory } from "../lib/multisport.mjs";
 
 const MILES_PER_METER = 0.000621371;
@@ -84,19 +85,7 @@ function parseDateLabel(label) {
 }
 
 function publicDate(isoTimestamp) {
-  const instant = new Date(isoTimestamp);
-  const summerStart = new Date("2026-05-25T00:00:00.000Z");
-  const eastCoastReturn = new Date("2026-08-29T19:00:00.000Z");
-  const timeZone = instant >= summerStart && instant < eastCoastReturn
-    ? "America/Los_Angeles"
-    : "America/New_York";
-
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(instant);
+  return fitnessDate(new Date(isoTimestamp));
 }
 
 function addDays(date, count) {
@@ -205,7 +194,7 @@ function buildHealthSummary(activities, updatedAt) {
         : Math.round(activity.average_heartrate),
     }));
 
-  const today = publicDate(new Date().toISOString());
+  const today = publicDate(updatedAt);
   const byDate = new Map();
   for (const activity of normalized) {
     const bucket = byDate.get(activity.date) ?? {
@@ -452,11 +441,15 @@ async function runningBenchmarks() {
   }
 }
 
-async function runningPlan() {
+// A plan handed over by the coach is stamped with this run's time, so the site can
+// tell it apart from an older copy of the same week. The fallback below reuses the
+// committed snapshot's plan with its original stamp (or none), and the site keeps
+// whichever live plan is newer.
+async function runningPlan(publishedAt) {
   if (process.env.RUNNING_DASHBOARD_PLAN) {
     try {
       const plan = JSON.parse(process.env.RUNNING_DASHBOARD_PLAN);
-      return validPlan(plan) ? conciseTrainingPlan(plan) : null;
+      return validPlan(plan) ? { ...conciseTrainingPlan(plan), publishedAt } : null;
     } catch {
       return null;
     }
@@ -521,7 +514,11 @@ async function publishSnapshot(serialized) {
   if (!response.ok) {
     throw new Error(`Dashboard publish failed: ${response.status} ${await response.text()}`);
   }
+  const result = await response.json().catch(() => ({}));
   console.log(`Published the fresh snapshot to ${url}.`);
+  if (result.trainingPlan === "kept-newer") {
+    console.warn("The live site already has a newer training plan, so it kept that plan.");
+  }
 }
 
 async function main() {
@@ -623,7 +620,7 @@ async function main() {
   const activeRunDates = new Set(allRuns.map((run) => run.date));
   const currentWeekStart = mondayFor(today);
   const currentWeek = weeks.find((week) => week.weekStart === currentWeekStart) ?? weeks.at(-1);
-  const trainingPlan = await runningPlan();
+  const trainingPlan = await runningPlan(sourceGeneratedAt);
   const benchmarks = await runningBenchmarks();
   const race = await loadRace();
   const load = await loadTrainingLoad(today);

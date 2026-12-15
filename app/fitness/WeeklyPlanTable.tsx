@@ -1,4 +1,3 @@
-import { FitnessAutoRefresh } from "./FitnessAutoRefresh";
 import { ExpandedWeekPlan } from "./ExpandedWeekPlan";
 import { activitySport, SportIcon } from "./FitnessMetric";
 import { requiredTask, type WeekPlanRow, type WeekPlanTask } from "./weekly-plan";
@@ -30,7 +29,6 @@ export function WeeklyPlanTable({ range, prescribedMiles, rows }: {
   const done = tasks.filter(task => task.actual).length;
   return (
     <div className={styles.weekPlanCard}>
-      <FitnessAutoRefresh />
       <div className={styles.weekPlanToolbar}>
         <span>{prescribedMiles != null ? `${prescribedMiles} mi planned` : "Week in progress"}</span>
         <span>{done}/{tasks.length} complete</span>

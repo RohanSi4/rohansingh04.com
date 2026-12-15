@@ -1,3 +1,5 @@
+import { isCalendarDay, isTimestamp } from "./fitness-dates.mjs";
+
 export const FITNESS_SYNC_SCHEMA_VERSIONS = [1, 2] as const;
 export type FitnessSyncSchemaVersion = (typeof FITNESS_SYNC_SCHEMA_VERSIONS)[number];
 
@@ -49,9 +51,8 @@ export type EncryptedFitnessBatch = {
   publicWeight?: PublicWeightTrend | null;
 };
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const IDENTIFIER_PATTERN = /^[a-zA-Z0-9:_-]{8,120}$/;
-const BASE64_PATTERN = /^[a-zA-Z0-9+/_=-]+$/;
+const BASE64_PATTERN = /^[a-zA-Z0-9+/_-]+={0,2}$/;
 const strengthKindSet = new Set<string>(strengthKinds);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -63,25 +64,21 @@ function hasOnlyKeys(value: Record<string, unknown>, allowed: string[]): boolean
   return Object.keys(value).every((key) => allowedSet.has(key));
 }
 
-function isISODateTime(value: unknown): value is string {
-  return typeof value === "string"
-    && value.length <= 40
-    && Number.isFinite(Date.parse(value));
-}
-
 function isIdentifier(value: unknown): value is string {
   return typeof value === "string" && IDENTIFIER_PATTERN.test(value);
 }
 
-function isBase64(value: unknown, maxLength: number): value is string {
-  return typeof value === "string"
-    && value.length > 0
-    && value.length <= maxLength
-    && BASE64_PATTERN.test(value);
+// Match CryptoKit and the coach decoder before replacing the only stored batch.
+// Accept standard and URL-safe base64, including unpadded legacy values.
+function encodedBytes(value: unknown, maxLength: number): number {
+  if (typeof value !== "string" || value.length > maxLength || !BASE64_PATTERN.test(value)) return 0;
+  if (value.endsWith("=") && value.length % 4 !== 0) return 0;
+  if (value.length % 4 === 1) return 0;
+  return Buffer.byteLength(value, "base64");
 }
 
-function isPublicStrengthSession(value: unknown): value is PublicStrengthSession {
-  if (!isRecord(value) || !isIdentifier(value.id) || !isISODateTime(value.updatedAt)) {
+export function isPublicStrengthSession(value: unknown): value is PublicStrengthSession {
+  if (!isRecord(value) || !isIdentifier(value.id) || !isTimestamp(value.updatedAt)) {
     return false;
   }
   return hasOnlyKeys(value, [
@@ -93,8 +90,7 @@ function isPublicStrengthSession(value: unknown): value is PublicStrengthSession
     "muscleGroups",
     "updatedAt",
   ])
-    && typeof value.date === "string"
-    && DATE_PATTERN.test(value.date)
+    && isCalendarDay(value.date)
     && typeof value.kind === "string"
     && strengthKindSet.has(value.kind)
     && typeof value.durationMinutes === "number"
@@ -122,8 +118,7 @@ function isPublicWeightTrend(value: unknown): value is PublicWeightTrend {
     "change28Days",
     "daysLogged28",
   ])
-    && typeof value.asOf === "string"
-    && DATE_PATTERN.test(value.asOf)
+    && isCalendarDay(value.asOf)
     && typeof value.currentPounds === "number"
     && value.currentPounds >= 50
     && value.currentPounds <= 500
@@ -157,7 +152,7 @@ export function parseEncryptedFitnessBatch(value: unknown): EncryptedFitnessBatc
     "publicStrength",
     "publicWeight",
   ])) return null;
-  if (!isIdentifier(value.batchId) || !isIdentifier(value.deviceId) || !isISODateTime(value.createdAt)) {
+  if (!isIdentifier(value.batchId) || !isIdentifier(value.deviceId) || !isTimestamp(value.createdAt)) {
     return null;
   }
   if (!isRecord(value.encryption)) return null;
@@ -165,9 +160,9 @@ export function parseEncryptedFitnessBatch(value: unknown): EncryptedFitnessBatc
     !hasOnlyKeys(value.encryption, ["algorithm", "keyId", "nonce", "ciphertext", "tag"])
     || value.encryption.algorithm !== "AES-256-GCM"
     || !isIdentifier(value.encryption.keyId)
-    || !isBase64(value.encryption.nonce, 64)
-    || !isBase64(value.encryption.tag, 64)
-    || !isBase64(value.encryption.ciphertext, 1_200_000)
+    || encodedBytes(value.encryption.nonce, 64) !== 12
+    || encodedBytes(value.encryption.tag, 64) !== 16
+    || !encodedBytes(value.encryption.ciphertext, 1_200_000)
   ) {
     return null;
   }
@@ -193,10 +188,10 @@ export function normalizePublicStrengthSessions(
   const byId = new Map<string, PublicStrengthSession>();
   for (const session of sessions) {
     const existing = byId.get(session.id);
-    if (!existing || existing.updatedAt <= session.updatedAt) byId.set(session.id, session);
+    if (!existing || Date.parse(existing.updatedAt) <= Date.parse(session.updatedAt)) byId.set(session.id, session);
   }
   return [...byId.values()]
-    .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))
+    .sort((a, b) => b.date.localeCompare(a.date) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
     .slice(0, maximum);
 }
 

@@ -49,6 +49,19 @@ describe("private fitness sync contract", () => {
     expect(parseEncryptedFitnessBatch(upgraded)).toEqual(upgraded);
   });
 
+  it("rejects malformed encryption metadata before it can replace a readable snapshot", () => {
+    for (const change of [{ nonce: "AA==" }, { tag: "AA==" }, { ciphertext: "AAA=AAA=" }, { ciphertext: "A" }]) {
+      expect(parseEncryptedFitnessBatch({ ...batch, encryption: { ...batch.encryption, ...change } })).toBeNull();
+    }
+    expect(parseEncryptedFitnessBatch({ ...batch, createdAt: "2026-02-30T12:00:00Z" })).toBeNull();
+    expect(parseEncryptedFitnessBatch({ ...batch, createdAt: "2026-07-21" })).toBeNull();
+  });
+
+  it("uses the instant for offset timestamps when deduplicating strength updates", () => {
+    const older = { ...batch.publicStrength[0], updatedAt: "2026-07-21T20:00:00+03:00" };
+    expect(normalizePublicStrengthSessions([...batch.publicStrength, older])).toEqual(batch.publicStrength);
+  });
+
   it("rejects private fields leaking through the public summary", () => {
     const unsafe = structuredClone(batch) as unknown as Record<string, unknown>;
     const summaries = unsafe.publicStrength as Array<Record<string, unknown>>;

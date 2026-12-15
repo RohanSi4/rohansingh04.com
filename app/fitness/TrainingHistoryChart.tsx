@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  formatRunDate,
-  type RunningMonth,
-  type RunningWeek,
-  type RunningYear,
-} from "@/lib/running";
+import { formatRunDate } from "@/lib/fitness-dates.mjs";
+import type { RunningMonth, RunningWeek, RunningYear } from "@/lib/running";
 import styles from "./fitness.module.css";
 
 type Range = "recent" | "ride" | "swim" | "year" | "all";
