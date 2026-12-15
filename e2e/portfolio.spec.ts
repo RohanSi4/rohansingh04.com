@@ -36,6 +36,7 @@ const corePages = [
   { path: "/projects/health-tracker-ios", heading: "Today" },
   { path: "/projects/spotify-recommender", heading: "Signal" },
   { path: "/notes", heading: "Things worth writing down." },
+  { path: "/fitness", heading: "Training log" },
   { path: "/resume", heading: "Rohan Singh" },
 ] as const;
 

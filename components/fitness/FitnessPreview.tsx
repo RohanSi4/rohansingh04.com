@@ -64,7 +64,7 @@ export default function FitnessPreview({ data }: { data: RunningDashboard }) {
         ))}
       </div>
       <p className="relative mt-2 font-mono text-[10px] text-muted">
-        latest · {formatRunDate(latestRun.date)} · {latestRun.distanceMi.toFixed(1)} mi @ {formatPace(latestRun.paceSecondsPerMile)} /mi · {latestRun.averageHeartRate} bpm
+        latest · {formatRunDate(latestRun.date)} · {latestRun.distanceMi.toFixed(1)} mi @ {formatPace(latestRun.paceSecondsPerMile)} /mi{latestRun.averageHeartRate ? ` · ${latestRun.averageHeartRate} bpm` : ""}
       </p>
     </Link>
   );
