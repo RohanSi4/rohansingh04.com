@@ -12,7 +12,7 @@ import {
 } from "@/lib/running";
 import { RecentActivities } from "./RecentActivities";
 import { FitnessMetric } from "./FitnessMetric";
-import { MarathonMilestones } from "./MarathonMilestones";
+import { LongRunMilestones } from "./LongRunMilestones";
 import { RaceResults } from "./RaceResults";
 import { raceStatus } from "./race-status";
 import { SyncStatus } from "./SyncStatus";
@@ -111,13 +111,13 @@ export default async function FitnessPage() {
   const race = data.race;
   const status = raceStatus(today, race.date, races);
   const result = status.phase === "finished" ? status.result : null;
-  const marathon = race.distanceMi === 26.2;
+  const roadRace = race.goalTime !== "Finish";
   const upcoming = status.phase === "upcoming";
   const load = data.load;
   const history = data.weeks.slice(-8);
   const totals = history.flatMap(w => w.crossTraining ? [w.crossTraining] : []);
   const targets = [{ name: race.name, date: race.date,
-    goal: marathon ? `Sub ${race.goalTime.replace(/:00$/, "")} · ${race.goalPace}`
+    goal: roadRace ? `Sub ${race.goalTime.replace(/:00$/, "")} · ${race.goalPace}`
       : race.date === A_RACE.date ? A_RACE.goal : "First triathlon" }];
   if (upcoming && race.date < A_RACE.date) targets.push(A_RACE);
 
@@ -207,7 +207,7 @@ export default async function FitnessPage() {
             peakWeekMiles={data.totals.peakWeekMiles}
           />
         </div>
-        {marathon && upcoming ? <MarathonMilestones weeks={data.weeks} trainingStart={race.trainingStart} /> : null}
+        {roadRace && upcoming ? <LongRunMilestones weeks={data.weeks} trainingStart={race.trainingStart} raceMiles={race.distanceMi} /> : null}
       </section>
 
       <RaceResults races={races} />

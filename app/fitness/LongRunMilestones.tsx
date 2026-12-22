@@ -1,14 +1,17 @@
 import type { RunningWeek } from "@/lib/running";
 import styles from "./fitness.module.css";
 
-type MarathonMilestonesProps = {
+type LongRunMilestonesProps = {
   weeks: RunningWeek[];
   trainingStart: string;
+  raceMiles: number;
 };
 
-const checkpoints = [12, 14, 16, 18, 20, 26.2] as const;
+const HALF = [8, 9, 10, 11, 12];
+const MARATHON = [12, 14, 16, 18, 20];
 
-export function MarathonMilestones({ weeks, trainingStart }: MarathonMilestonesProps) {
+export function LongRunMilestones({ weeks, trainingStart, raceMiles }: LongRunMilestonesProps) {
+  const checkpoints = [...(raceMiles > 20 ? MARATHON : HALF), raceMiles];
   const buildWeeks = weeks.filter((week) => week.weekStart >= trainingStart);
   const currentLongest = Math.max(0, ...buildWeeks.map((week) => week.longRunMiles));
   const nextCheckpoint = checkpoints.find((distance) => distance > currentLongest);
@@ -32,7 +35,7 @@ export function MarathonMilestones({ weeks, trainingStart }: MarathonMilestonesP
             >
               <i aria-hidden="true" />
               <strong>{distance}</strong>
-              <span>{distance === 26.2 ? "race day" : "miles"}</span>
+              <span>{distance === raceMiles ? "race day" : "miles"}</span>
             </li>
           );
         })}
