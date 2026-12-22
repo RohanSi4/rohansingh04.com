@@ -63,6 +63,9 @@ function daysBetween(start: string, end: string): number {
   );
 }
 
+// Stays beside the next race until the coach feed reaches it.
+const A_RACE = { name: "IRONMAN 70.3 Eagleman", date: "2027-06-13", goal: "First 70.3" };
+
 export default async function FitnessPage() {
   const [data, strengthFeed] = await Promise.all([
     getRunningDashboard(),
@@ -110,13 +113,13 @@ export default async function FitnessPage() {
   const result = status.phase === "finished" ? status.result : null;
   const marathon = race.distanceMi === 26.2;
   const upcoming = status.phase === "upcoming";
-  const firstTri = marathon && upcoming && race.name === "Charlottesville Marathon";
   const load = data.load;
   const history = data.weeks.slice(-8);
   const totals = history.flatMap(w => w.crossTraining ? [w.crossTraining] : []);
   const targets = [{ name: race.name, date: race.date,
-    goal: marathon ? `Sub ${race.goalTime.replace(/:00$/, "")} · ${race.goalPace}` : "First triathlon" }];
-  if (firstTri) targets.push({ name: "Rock Hall Olympic", date: "2027-06-05", goal: "First triathlon" });
+    goal: marathon ? `Sub ${race.goalTime.replace(/:00$/, "")} · ${race.goalPace}`
+      : race.date === A_RACE.date ? A_RACE.goal : "First triathlon" }];
+  if (upcoming && race.date < A_RACE.date) targets.push(A_RACE);
 
   return (
     <div className={styles.page}>
