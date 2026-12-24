@@ -14,6 +14,12 @@ describe("fitness dates", () => {
     expect(fitnessTimeZone(new Date("2026-08-30T12:00:00Z"))).toBe("America/New_York");
   });
 
+  it("follows a trip abroad from landing to the flight home", () => {
+    expect(fitnessDate(new Date("2027-01-27T20:00:00Z"))).toBe("2027-01-27");
+    expect(fitnessDate(new Date("2027-02-01T20:00:00Z"))).toBe("2027-02-02");
+    expect(fitnessTimeZone(new Date("2027-02-08T23:00:00Z"))).toBe("America/New_York");
+  });
+
   it("accepts real calendar days and ISO instants only", () => {
     expect(isCalendarDay("2026-02-28")).toBe(true);
     expect(isCalendarDay("2026-02-30")).toBe(false);
