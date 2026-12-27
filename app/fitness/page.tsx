@@ -64,7 +64,7 @@ function daysBetween(start: string, end: string): number {
 }
 
 // Stays beside the next race until the coach feed reaches it.
-const A_RACE = { name: "IRONMAN 70.3 Eagleman", date: "2027-06-13", goal: "First 70.3" };
+const A_RACE = { name: "IRONMAN 70.3 Eagleman", date: "2027-06-13", goal: "Sub 5:00" };
 
 export default async function FitnessPage() {
   const [data, strengthFeed] = await Promise.all([
