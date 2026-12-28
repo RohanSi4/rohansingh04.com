@@ -60,11 +60,11 @@ for (const entry of corePages) {
   });
 }
 
-test("current bio reflects the return to Charlottesville after Expedia", async ({ page }) => {
+test("current bio reflects the current job at Hardshell", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Charlottesville, VA").first()).toBeVisible();
-  await expect(page.getByText("CS student at UVA")).toBeVisible();
-  await expect(page.getByText(/back in Charlottesville after a summer/)).toBeVisible();
+  await expect(page.getByText("Software Engineer at Hardshell", { exact: true })).toBeVisible();
+  await expect(page.getByText(/software engineer at Hardshell, working on AI security/)).toBeVisible();
   await expect(page.getByText(/graduating December 2026/)).toBeVisible();
 
   await page.goto("/history");

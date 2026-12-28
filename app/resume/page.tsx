@@ -93,12 +93,12 @@ export default function ResumePage() {
             >
               download PDF <span aria-hidden="true">↓</span>
             </a>
-            <p className="font-mono text-[10px] text-muted">PDF updated September 2026</p>
+            <p className="font-mono text-[10px] text-muted">PDF updated December 2026</p>
           </div>
         </div>
 
         <p className="mt-5 text-base text-muted">
-          Computer science at UVA, graduating December 2026 · interested in software, data, and machine learning
+          Software Engineer, AI Security at Hardshell · computer science at UVA, graduating December 2026
         </p>
         <p className="mt-3 flex flex-wrap gap-x-2 text-sm text-muted">
           <span>{site.currentLocation}</span><span aria-hidden="true">·</span>

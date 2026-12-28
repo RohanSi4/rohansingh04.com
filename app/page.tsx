@@ -11,18 +11,18 @@ import { socialImage } from "@/lib/metadata";
 export const metadata: Metadata = {
   title: { absolute: "Rohan Singh: projects, running, and more" },
   description:
-    "I'm Rohan, a UVA computer science student and former machine learning engineering intern at Expedia. I build recommender systems and the data pipelines behind them, usually for things I already care about: running, movies, music.",
+    "I'm Rohan, a software engineer working on AI security at Hardshell, finishing computer science at UVA. I build recommender systems and the data pipelines behind them, usually for things I already care about: running, movies, music.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Rohan Singh: projects, running, and more",
-    description: "UVA CS student and former Expedia ML engineering intern, building recommender systems and the pipelines behind them.",
+    description: "Software engineer at Hardshell and UVA CS, building recommender systems and the pipelines behind them.",
     url: "/",
     images: [socialImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "Rohan Singh: projects, running, and more",
-    description: "UVA CS student and former Expedia ML engineering intern, building recommender systems and the pipelines behind them.",
+    description: "Software engineer at Hardshell and UVA CS, building recommender systems and the pipelines behind them.",
     images: [socialImage],
   },
 };
@@ -57,7 +57,8 @@ export default async function HomePage() {
       "https://github.com/RohanSi4",
       "https://linkedin.com/in/rohansingh4",
     ],
-    jobTitle: "Computer Science Student",
+    jobTitle: "Software Engineer",
+    worksFor: { "@type": "Organization", name: "Hardshell", url: "https://hardshell.ai" },
     affiliation: {
       "@type": "CollegeOrUniversity",
       name: "University of Virginia",
@@ -78,8 +79,8 @@ export default async function HomePage() {
             I like making things I actually want to use.
           </h1>
           <p className="mt-7 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-            I&apos;m a computer science student at UVA, back in Charlottesville after a
-            summer working on machine learning at Expedia. Most of my projects start with
+            I&apos;m a software engineer at Hardshell, working on AI security, and I&apos;m
+            finishing computer science at UVA. Last summer I worked on machine learning at Expedia. Most of my projects start with
             something I&apos;m already into: running, movies, music, or a problem that keeps
             bugging me.
           </p>

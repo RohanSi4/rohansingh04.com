@@ -1,5 +1,20 @@
 [
   {
+    "id": "hardshell-2026",
+    "type": "work",
+    "title": "Software Engineer, AI Security",
+    "org": "Hardshell",
+    "startDate": "2026-09",
+    "endDate": null,
+    "location": "Charlottesville, VA",
+    "summary": "Data-layer AI security platform that lets companies use frontier models on sensitive data without handing it to the model provider. Interned from September, full time since December 2026.",
+    "bullets": [
+      "Built connector features that let AI assistants answer questions from an organization's documents while sensitive values stay hidden from the model provider",
+      "Worked on sensitive-data detection that finds personal information so it can be swapped for stand-ins before anything reaches the model",
+      "Fixed reliability bugs found in load testing"
+    ]
+  },
+  {
     "id": "expedia-2026",
     "type": "work",
     "title": "Machine Learning Engineer Intern",

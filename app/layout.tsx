@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s | Rohan Singh",
   },
   description:
-    "I'm Rohan, a UVA computer science student who likes making things I can actually use. This is where I keep my projects, running progress, travel, and whatever I'm working on now.",
+    "I'm Rohan, a software engineer and UVA computer science student who likes making things I can actually use. This is where I keep my projects, running progress, travel, and whatever I'm working on now.",
   metadataBase: new URL("https://rohansingh04.com"),
   alternates: {
     canonical: "/",

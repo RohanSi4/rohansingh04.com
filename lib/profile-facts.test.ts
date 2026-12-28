@@ -15,7 +15,7 @@ describe("current profile facts", () => {
 
     expect(site.currentLocation).toBe("Charlottesville, VA");
     expect(site.currentChapter).toBe("fall 2026");
-    expect(site.currentRole).toEqual({ title: "CS student", org: "UVA" });
+    expect(site.currentRole).toEqual({ title: "Software Engineer", org: "Hardshell" });
     expect(site.graduationDate).toBe("2026-12");
   });
 
