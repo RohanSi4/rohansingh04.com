@@ -19,6 +19,17 @@ const noteComponents = {
       <table className="w-full min-w-[34rem] border-collapse text-sm" {...props} />
     </div>
   ),
+  NoteVideo: ({ src, poster, label }: { src: string; poster: string; label: string }) => (
+    <video
+      controls
+      playsInline
+      preload="metadata"
+      src={src}
+      poster={poster}
+      aria-label={label}
+      className="my-8 aspect-video w-full rounded-xl border border-border bg-surface"
+    />
+  ),
 };
 
 export const dynamicParams = false;
@@ -83,7 +94,7 @@ export default async function NotePage({ params }: Props) {
         </div>
       </header>
 
-      <div className="text-[0.98rem] leading-7 text-muted [&>p:first-of-type]:text-base [&>p:first-of-type]:text-fg [&_a]:font-medium [&_a]:text-accent-dim [&_a]:underline [&_a]:underline-offset-4 [&_code]:rounded [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm [&_h2]:mb-4 [&_h2]:mt-14 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-fg [&_h3]:mb-3 [&_h3]:mt-10 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-fg [&_img]:my-8 [&_img]:w-full [&_img]:rounded-xl [&_img]:border [&_img]:border-border [&_li]:mb-2 [&_p]:mb-5 [&_p]:leading-7 [&_pre]:mb-6 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-surface [&_pre]:p-5 [&_ul]:mb-6 [&_ul]:list-disc [&_ul]:pl-6 [&_td]:border-t [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_th]:whitespace-nowrap [&_th]:bg-surface [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-mono [&_th]:text-[11px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-fg">
+      <div className="text-[0.98rem] leading-7 text-muted [&>p:first-of-type]:text-base [&>p:first-of-type]:text-fg [&_a]:font-medium [&_a]:text-accent-dim [&_a]:underline [&_a]:underline-offset-4 [&_code]:rounded [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm [&_h2]:mb-4 [&_h2]:mt-14 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-fg [&_h3]:mb-3 [&_h3]:mt-10 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-fg [&_img]:my-8 [&_img]:w-full [&_img]:rounded-xl [&_img]:border [&_img]:border-border [&_li]:mb-2 [&_p]:mb-5 [&_p]:leading-7 [&_pre]:mb-6 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-surface [&_pre]:p-5 [&_ul]:mb-6 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mb-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_td]:border-t [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_th]:whitespace-nowrap [&_th]:bg-surface [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-mono [&_th]:text-[11px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-fg">
         {content}
       </div>
 

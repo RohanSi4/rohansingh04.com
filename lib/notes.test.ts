@@ -62,6 +62,18 @@ describe("notes content", () => {
     }
   });
 
+  it("keeps video and poster files present", () => {
+    for (const note of notes) {
+      const source = getNoteSource(note.slug)!;
+      for (const [, file] of source.matchAll(/(?:src|poster)="(\/[^"]+)"/g)) {
+        expect(
+          fs.existsSync(path.join(root, "public", file)),
+          `${note.slug} points to missing file ${file}`,
+        ).toBe(true);
+      }
+    }
+  });
+
   it("contains no em dashes", () => {
     for (const note of notes) {
       const source = getNoteSource(note.slug)!;
