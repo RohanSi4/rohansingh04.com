@@ -34,7 +34,7 @@ export default function ProjectsPage() {
         <p className="eyebrow mb-4">projects</p>
         <h1 className="page-title">Things I&apos;ve built on my own and with good people.</h1>
         <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-          Most started with something I actually wanted: better marathon training,
+          Most started with something I actually wanted: better race training,
           movie picks I could trust, or an easier way to find parking. Here&apos;s what
           happened when I kept going with the idea.
         </p>

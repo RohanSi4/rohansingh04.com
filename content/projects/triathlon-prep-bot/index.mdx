@@ -7,11 +7,20 @@ remember the last few months, and help me understand what to do next.
 That mattered more once I signed up for my first marathon. A single workout can
 look good while the month around it tells a completely different story.
 
+It was called Marathon Prep Bot until December 2026. I ran Richmond that November,
+then signed up for IRONMAN 70.3 Eagleman, so the project grew from running to
+swimming, cycling, running and strength in one plan.
+
 ## what I built
 
-HealthFit exports workout files from my Apple Watch and Polar H10. A TypeScript
-pipeline cleans and deduplicates them, then works out heart-rate zones, TRIMP
-training load, aerobic decoupling, weekly volume, and long-run progression.
+HealthFit exports swims, runs and lifts from my Apple Watch and Polar H10. Indoor
+rides come from Zwift and outdoor rides from Garmin Connect. A TypeScript pipeline
+cleans the files and merges overlapping recordings, then works out heart-rate zones,
+TRIMP training load, aerobic decoupling, weekly volume, and long-run progression.
+
+Each sport is scored its own way. Rides use normalized power against a tested
+threshold, swims use pace against critical swim speed, and heart rate fills in when
+neither is available. That gives one fitness and fatigue trend across all of it.
 
 I also built an iPhone app called Today for the information a watch cannot capture
 well. It logs morning weight plus each lift&apos;s exercises, working sets, reps, and
@@ -23,13 +32,14 @@ coach are allowed to do.
 The coach joins both private histories when it helps write the next week. The
 public [fitness page](/fitness) gets a much smaller version with the progress,
 recent workouts, strength trends, and plan. New files are picked up automatically, and a written
-plan has to contain seven valid days before it can be published.
+plan has to contain seven valid days before it can be published. The same sync puts
+upcoming sessions and finished workouts on my Google Calendar.
 
 ## what was difficult
 
 The hard part was deciding what the numbers actually meant. The pipeline has to
 handle duplicate exports, edited workouts, missing recovery data, treadmill and
-outdoor runs, and weather that can make the same pace feel completely different.
+outdoor runs, virtual ride distances, and weather that can make the same pace feel completely different.
 
 Privacy was just as important. Raw files include workout timestamps and GPS
 coordinates. Notes can include health context. Those stay in the private archive.
@@ -47,7 +57,7 @@ turning years of health and location data into a public dataset.
 ## what works now
 
 The archive holds more than 1,400 workouts going back to 2022. A background sync
-can move a new HealthFit export all the way to the site, while the plan publisher
+can move a new workout file all the way to the site, while the plan publisher
 checks the week and confirms that production received the same seven days.
 
 Today now closes the loop in the other direction. A finished lift can check off the
@@ -55,9 +65,9 @@ public plan within seconds, while the encrypted detail gives the coach strength
 freshness, muscle exposure, exercise history, and a body-weight trend before the
 next plan is written.
 
-My favorite part is that the project grows with the training. Every run gives it
+My favorite part is that the project grows with the training. Every workout gives it
 more context, and every improvement to the system helps me understand the next
-run a little better.
+one a little better.
 
 ## try it yourself
 

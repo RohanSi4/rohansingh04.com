@@ -9,13 +9,13 @@ const jsonMode = process.argv.includes("--json");
 
 export const checks = [
   { url: `${site}/`, includes: ["Today", "quick morning weight"] },
-  { url: `${site}/projects`, includes: ["Marathon Prep Bot", "Shortlist", "Today"] },
+  { url: `${site}/projects`, includes: ["Triathlon Prep Bot", "Shortlist", "Today"] },
   // Check project identity and its working integration, not changing archive
   // counts or marketing headings. Editorial changes are not downtime.
-  { url: `${site}/projects/marathon-prep-bot`, includes: ["Marathon Prep Bot", "HealthFit", "/fitness"] },
+  { url: `${site}/projects/triathlon-prep-bot`, includes: ["Triathlon Prep Bot", "HealthFit", "/fitness"] },
   { url: `${site}/projects/health-tracker-ios`, includes: ["255 hand-mapped exercises", "what becomes live on the site"] },
   { url: `${site}/projects/spotify-recommender`, includes: ["Spotify's real catalog", "five invited listeners"] },
-  { url: `${site}/resume`, includes: ["selected projects", "Marathon Prep Bot", "Today"] },
+  { url: `${site}/resume`, includes: ["selected projects", "Triathlon Prep Bot", "Today"] },
   { url: `${site}/fitness`, includes: ["fitness"] },
   { url: `${site}/projects/today-home.png` },
   { url: `${site}/projects/spotify-signal.png` },

@@ -1,5 +1,5 @@
 const iconBySlug: Record<string, string> = {
-  "marathon-prep-bot": `
+  "triathlon-prep-bot": `
     <rect width="64" height="64" rx="16" fill="#173c2b"/>
     <path d="M24 58 29 10h6l5 48Z" fill="#fafaf9" opacity=".95"/>
     <path d="M31 50h3l-1-8h-2Zm0-15h2l-.6-6h-.8Z" fill="#f27655"/>

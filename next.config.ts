@@ -32,6 +32,11 @@ const nextConfig: NextConfig = {
         destination: "/fitness",
         permanent: true,
       },
+      {
+        source: "/projects/marathon-prep-bot",
+        destination: "/projects/triathlon-prep-bot",
+        permanent: true,
+      },
     ];
   },
 };

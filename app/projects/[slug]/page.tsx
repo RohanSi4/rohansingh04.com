@@ -9,7 +9,7 @@ import { formatDateRange } from "@/lib/dates";
 import { getStaticRunningDashboard } from "@/lib/running";
 import { getDemoStatus, normalizeDemoUrl, relativeCheckTime } from "@/lib/status";
 import { ProjectVisual } from "@/components/projects/ProjectFeatureCard";
-import MarathonArchitecture from "@/components/projects/MarathonArchitecture";
+import TriathlonArchitecture from "@/components/projects/TriathlonArchitecture";
 
 const statusLabel = {
   "in-progress": "still working on this",
@@ -62,7 +62,7 @@ export default async function ProjectPage({ params }: Props) {
   if (!fs.existsSync(mdxPath)) notFound();
   const source = fs.readFileSync(mdxPath, "utf-8");
   const { content } = await compileMDX({ source, options: { parseFrontmatter: true } });
-  const running = meta.slug === "marathon-prep-bot" ? getStaticRunningDashboard() : null;
+  const running = meta.slug === "triathlon-prep-bot" ? getStaticRunningDashboard() : null;
 
   const isExternalDemo = Boolean(meta.liveUrl?.startsWith("http"));
   const demoStatus = isExternalDemo ? await getDemoStatus() : null;
@@ -141,7 +141,7 @@ export default async function ProjectPage({ params }: Props) {
                 demo up · checked {relativeCheckTime(demoEntry.generatedAt)}
               </p>
             )}
-            {meta.slug === "marathon-prep-bot" && (
+            {meta.slug === "triathlon-prep-bot" && (
               <p className="mt-4 text-xs leading-relaxed text-muted">
                 The working code stays private because the repository contains raw
                 health, timestamp, and location data.
@@ -156,7 +156,7 @@ export default async function ProjectPage({ params }: Props) {
       </div>
 
       {running && (
-        <MarathonArchitecture
+        <TriathlonArchitecture
           totalActivities={running.totals.totalActivities}
           runMiles={running.totals.runMiles}
           trackedSince={running.totals.trackedSince}

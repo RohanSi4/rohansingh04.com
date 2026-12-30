@@ -255,7 +255,7 @@ export default async function FitnessPage() {
 
       <footer className={styles.dataFooter}>
         <span>{data.totals.totalActivities.toLocaleString("en-US")} workouts since {formatRunDate(data.health.allTime.sinceDate, true)}</span>
-        <Link href="/projects/marathon-prep-bot">How this page updates →</Link>
+        <Link href="/projects/triathlon-prep-bot">How this page updates →</Link>
         <a href="https://github.com/RohanSi4/marathon-coach-starter" target="_blank" rel="noreferrer">Coach template ↗</a>
       </footer>
     </div>

@@ -65,7 +65,7 @@ export function getFeaturedProjects(): ProjectMeta[] {
   const preferredOrder = [
     "movie-recommender",
     "health-tracker-ios",
-    "marathon-prep-bot",
+    "triathlon-prep-bot",
   ];
 
   return getAllProjects()

@@ -14,14 +14,14 @@ const todayProof: string = JSON.parse(
   ),
 ).proofPoints.join(" ");
 
-const marathonProof: string = JSON.parse(
+const coachProof: string = JSON.parse(
   fs.readFileSync(
-    path.join(process.cwd(), "content", "projects", "marathon-prep-bot", "meta.json"),
+    path.join(process.cwd(), "content", "projects", "triathlon-prep-bot", "meta.json"),
     "utf8",
   ),
 ).proofPoints.join(" ");
-const archiveCount = marathonProof.match(/More than ([\d,]+) workouts/)?.[1];
-if (!archiveCount) throw new Error("Marathon metadata must include the archive workout count");
+const archiveCount = coachProof.match(/More than ([\d,]+) workouts/)?.[1];
+if (!archiveCount) throw new Error("Triathlon Prep Bot metadata must include the archive workout count");
 
 function proofNumber(pattern: RegExp): string {
   const match = todayProof.match(pattern);
@@ -32,7 +32,7 @@ function proofNumber(pattern: RegExp): string {
 const corePages = [
   { path: "/", heading: "I like making things I actually want to use." },
   { path: "/projects", heading: "Things I've built on my own and with good people." },
-  { path: "/projects/marathon-prep-bot", heading: "Marathon Prep Bot" },
+  { path: "/projects/triathlon-prep-bot", heading: "Triathlon Prep Bot" },
   { path: "/projects/health-tracker-ios", heading: "Today" },
   { path: "/projects/spotify-recommender", heading: "Signal" },
   { path: "/notes", heading: "Things worth writing down." },
@@ -72,8 +72,8 @@ test("current bio reflects the current job at Hardshell", async ({ page }) => {
 });
 
 test("featured projects show current proof and working calls to action", async ({ page }) => {
-  await page.goto("/projects/marathon-prep-bot");
-  await expect(page.getByText("Solo builder and the runner using it every week")).toBeVisible();
+  await page.goto("/projects/triathlon-prep-bot");
+  await expect(page.getByText("Solo builder and the athlete using it every week")).toBeVisible();
   await expect(page.getByText(`${archiveCount}+`, { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /try it/i })).toHaveAttribute("href", "/fitness");
   await expect(page.getByText(/working code stays private/i)).toBeVisible();
@@ -89,7 +89,7 @@ test("featured projects show current proof and working calls to action", async (
   );
 });
 
-for (const path of ["/projects/marathon-prep-bot", "/projects/health-tracker-ios"]) {
+for (const path of ["/projects/triathlon-prep-bot", "/projects/health-tracker-ios"]) {
   test(`${path} keeps the project title aligned with its proof`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(path);
@@ -106,7 +106,7 @@ for (const path of ["/projects/marathon-prep-bot", "/projects/health-tracker-ios
 test("the portfolio and project pages use distinct tab icons", async ({ page }) => {
   const paths = [
     "/",
-    "/projects/marathon-prep-bot",
+    "/projects/triathlon-prep-bot",
     "/projects/movie-recommender",
     "/projects/spotify-recommender",
     "/projects/parking-shark",
@@ -125,6 +125,12 @@ test("the portfolio and project pages use distinct tab icons", async ({ page }) 
   expect(icons.size).toBe(paths.length);
 });
 
+test("the old Marathon Prep Bot address still reaches the project", async ({ page }) => {
+  await page.goto("/projects/marathon-prep-bot");
+  await expect(page).toHaveURL(/\/projects\/triathlon-prep-bot$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Triathlon Prep Bot" })).toBeVisible();
+});
+
 test("notes render the essay and the way back", async ({ page }) => {
   await page.goto("/notes/llm-marathon-coach");
   await expect(
@@ -137,7 +143,7 @@ test("web resume includes the selected project proof", async ({ page }) => {
   await page.goto("/resume");
   const projects = page.getByRole("heading", { level: 2, name: "selected projects" });
   await expect(projects).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: "Marathon Prep Bot" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Triathlon Prep Bot" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Shortlist" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Today" })).toBeVisible();
 });

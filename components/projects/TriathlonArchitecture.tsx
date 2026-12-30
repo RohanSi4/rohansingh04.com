@@ -1,4 +1,4 @@
-interface MarathonArchitectureProps {
+interface TriathlonArchitectureProps {
   totalActivities: number;
   runMiles: number;
   trackedSince: string;
@@ -7,8 +7,8 @@ interface MarathonArchitectureProps {
 const steps = [
   {
     label: "record",
-    title: "Watch and heart-rate strap",
-    text: "Capture the workout and the full sensor stream.",
+    title: "Watch, bike computer, Zwift",
+    text: "Record swims, rides, runs and lifts with the full sensor stream.",
     scope: "private",
   },
   {
@@ -19,14 +19,14 @@ const steps = [
   },
   {
     label: "export",
-    title: "HealthFit",
-    text: "Moves each workout into a FIT file in iCloud.",
+    title: "FIT files",
+    text: "Arrive from HealthFit, Zwift and Garmin Connect.",
     scope: "private",
   },
   {
     label: "understand",
     title: "TypeScript pipeline",
-    text: "Decrypts Today, cleans HealthFit duplicates, and joins the two histories.",
+    text: "Decrypts Today, merges duplicate recordings, and joins the two histories.",
     scope: "private",
   },
   {
@@ -43,22 +43,22 @@ const steps = [
   },
 ] as const;
 
-export default function MarathonArchitecture({
+export default function TriathlonArchitecture({
   totalActivities,
   runMiles,
   trackedSince,
-}: MarathonArchitectureProps) {
+}: TriathlonArchitectureProps) {
   const activityFloor = Math.floor(totalActivities / 100) * 100;
   const mileFloor = Math.floor(runMiles / 50) * 50;
   const firstYear = trackedSince.slice(0, 4);
 
   return (
-    <section className="site-container pt-10 sm:pt-14" aria-labelledby="marathon-flow-title">
+    <section className="site-container pt-10 sm:pt-14" aria-labelledby="triathlon-flow-title">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface/45">
         <header className="grid gap-5 border-b border-border p-6 sm:p-8 lg:grid-cols-[1fr_.72fr] lg:items-end">
           <div>
             <p className="eyebrow mb-3">how it moves</p>
-            <h2 id="marathon-flow-title" className="font-serif text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+            <h2 id="triathlon-flow-title" className="font-serif text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
               From a workout to a useful week.
             </h2>
           </div>
@@ -68,7 +68,7 @@ export default function MarathonArchitecture({
           </p>
         </header>
 
-        <ol className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-6" aria-label="Marathon Prep Bot data flow">
+        <ol className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-6" aria-label="Triathlon Prep Bot data flow">
           {steps.map((step, index) => (
             <li key={step.title} className="relative bg-bg p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">

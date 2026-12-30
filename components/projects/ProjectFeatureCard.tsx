@@ -19,8 +19,8 @@ function FitnessVisual() {
         ))}
       </div>
       <div className="flex items-end justify-between border-t border-white/15 pt-4">
-        <div><strong className="font-mono text-3xl font-medium text-white">26.2</strong><p className="text-xs text-white/65">current goal</p></div>
-        <div className="text-right"><strong className="font-mono text-lg font-medium text-white">250 mi</strong><p className="text-xs text-white/65">in the archive</p></div>
+        <div><strong className="font-mono text-3xl font-medium text-white">70.3</strong><p className="text-xs text-white/65">current goal</p></div>
+        <div className="text-right"><strong className="font-mono text-lg font-medium text-white">1,400+ workouts</strong><p className="text-xs text-white/65">in the archive</p></div>
       </div>
     </div>
   );
@@ -56,7 +56,7 @@ function SiteVisual() {
         </div>
       </div>
       <div className="col-span-2 row-span-2 rounded-lg border border-white/[0.12] bg-[#f27655]/75 p-4 text-[#10251b]">
-        <span className="font-mono text-3xl font-medium">26.2</span><p className="mt-1 text-xs opacity-65">fitness</p>
+        <span className="font-mono text-3xl font-medium">70.3</span><p className="mt-1 text-xs opacity-65">fitness</p>
       </div>
       <div className="col-span-2 rounded-lg border border-white/[0.12] bg-white/[0.07] p-3"><div className="h-2 w-14 rounded bg-white/15" /><div className="mt-2 h-2 w-20 rounded bg-white/[0.08]" /></div>
       <div className="col-span-3 rounded-lg border border-white/[0.12] bg-white/[0.07] p-3"><div className="h-2 w-20 rounded bg-white/15" /><div className="mt-2 h-2 w-32 rounded bg-white/[0.08]" /></div>

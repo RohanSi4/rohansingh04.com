@@ -119,15 +119,15 @@ describe("project portfolio content", () => {
     const featured = projectDirectories.filter((directory) => projectMeta(directory).featured);
     expect(featured).toEqual([
       "health-tracker-ios",
-      "marathon-prep-bot",
       "movie-recommender",
+      "triathlon-prep-bot",
     ]);
   });
 
-  it("keeps private Marathon data out of public project content", () => {
-    const meta = projectMeta("marathon-prep-bot");
+  it("keeps private training data out of public project content", () => {
+    const meta = projectMeta("triathlon-prep-bot");
     const caseStudy = fs.readFileSync(
-      path.join(projectsRoot, "marathon-prep-bot", "index.mdx"),
+      path.join(projectsRoot, "triathlon-prep-bot", "index.mdx"),
       "utf8",
     );
     const publicCopy = JSON.stringify(meta) + caseStudy;
@@ -139,9 +139,9 @@ describe("project portfolio content", () => {
       "longitude",
     ];
     for (const field of privateFields) {
-      expect(publicCopy, `Marathon content exposes private field ${field}`).not.toContain(field);
+      expect(publicCopy, `Coach content exposes private field ${field}`).not.toContain(field);
     }
-    expect(meta.githubUrl, "Marathon code must remain private").toBeNull();
+    expect(meta.githubUrl, "Coach code must remain private").toBeNull();
   });
 
   // The Today card once duplicated volatile suite counts that immediately drifted.
